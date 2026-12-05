@@ -63,8 +63,8 @@ export function OrderCard({
       <span aria-hidden className={cn("absolute left-0 top-5 bottom-5 w-1 rounded-r-full", stripeFor(order.status))} />
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="font-numeric font-semibold text-sm text-[color:var(--color-navy-900)]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <span className="font-numeric font-semibold text-sm whitespace-nowrap text-[color:var(--color-navy-900)]">
               {formatRef(order.order_number)}
             </span>
             <StatusPill status={order.status} />
@@ -87,7 +87,7 @@ export function OrderCard({
           <div className="font-numeric font-bold text-lg text-[color:var(--color-navy-900)]">
             ${(order.total_cents / 100).toFixed(0)}
           </div>
-          <div className="mt-0.5 inline-flex items-center gap-1 rounded-full neu-inset px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-charcoal)]">
+          <div className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full neu-inset px-2.5 py-1 text-[11px] font-semibold text-[color:var(--color-charcoal)]">
             {formatLabelShort(order.format)} · {speedLabelShort(order.speed)}
           </div>
         </div>

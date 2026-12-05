@@ -60,9 +60,17 @@ export function PortalHeader({ role, email, name, adminShortcut }: PortalHeaderP
           <Link
             href={config.home}
             aria-label="Portal home"
-            className="flex flex-shrink-0 items-center transition-opacity hover:opacity-90"
+            className="flex flex-shrink-0 items-center gap-3.5 transition-opacity hover:opacity-90"
           >
-            <Logo tone="navy" variant="lockup" className="h-9 w-auto" />
+            <Logo tone="navy" variant="mark" className="h-10 w-10 flex-shrink-0" />
+            <span className="hidden min-w-0 flex-col leading-none sm:flex">
+              <span className="font-display text-[1.18rem] font-semibold leading-none text-[color:var(--color-navy-900)]">
+                Aerial Roof Measure
+              </span>
+              <span className="mt-[3px] text-[0.54rem] font-semibold uppercase leading-none tracking-[0.2em] text-[color:var(--color-copper-600)]">
+                Professional · Precise · On Time
+              </span>
+            </span>
           </Link>
           <span
             className={cn(

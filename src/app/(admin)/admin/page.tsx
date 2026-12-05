@@ -64,10 +64,10 @@ export default async function AdminOverviewPage() {
 
       {/* KPIs */}
       <div className="mt-10 grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <StatTile label="To assign" value={String(stats.toAssign)} hint="Paid · unclaimed" icon={<Inbox className="h-4 w-4" />} accent="adm" />
-        <StatTile label="Ongoing" value={String(stats.ongoing)} hint="Being worked now" icon={<Loader className="h-4 w-4" />} accent="adm" />
-        <StatTile label="Delivered" value={String(stats.delivered)} hint="Lifetime reports" icon={<CheckCircle2 className="h-4 w-4" />} bar="success" />
-        <StatTile label="Total orders" value={String(stats.total)} hint="All time" icon={<ClipboardList className="h-4 w-4" />} bar="navy" />
+        <StatTile label="To assign" value={String(stats.toAssign)} hint="Paid · unclaimed" icon={<Inbox className="h-4 w-4" />} accent="adm" href="/admin/orders?filter=to_assign" />
+        <StatTile label="Ongoing" value={String(stats.ongoing)} hint="Being worked now" icon={<Loader className="h-4 w-4" />} accent="adm" href="/admin/orders?filter=ongoing" />
+        <StatTile label="Delivered" value={String(stats.delivered)} hint="Lifetime reports" icon={<CheckCircle2 className="h-4 w-4" />} bar="success" href="/admin/orders?filter=completed" />
+        <StatTile label="Total orders" value={String(stats.total)} hint="All time" icon={<ClipboardList className="h-4 w-4" />} bar="navy" href="/admin/orders" />
       </div>
 
       <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2">
@@ -77,6 +77,7 @@ export default async function AdminOverviewPage() {
           hint={`${employees.length} total${disabledEmployees > 0 ? ` · ${disabledEmployees} disabled` : ""}`}
           icon={<UserCog className="h-4 w-4" />}
           accent="adm"
+          href="/admin/employees"
           avatars={teamInitials.length > 0 ? <AvatarStack initials={teamInitials} total={activeEmployees} tone="adm" /> : undefined}
         />
         <StatTile
@@ -85,6 +86,7 @@ export default async function AdminOverviewPage() {
           hint="Registered"
           icon={<Users className="h-4 w-4" />}
           bar="copper"
+          href="/admin/customers"
           avatars={customerInitials.length > 0 ? <AvatarStack initials={customerInitials} total={customers.length} tone="navy" /> : undefined}
         />
       </div>

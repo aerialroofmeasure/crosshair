@@ -49,6 +49,7 @@ export function StatTile({
   accent = "navy",
   bar,
   avatars,
+  href,
 }: {
   label: string;
   value: string;
@@ -59,12 +60,14 @@ export function StatTile({
   bar?: BarColor;
   /** Optional cluster (e.g. AvatarStack) pinned to the bottom-right. */
   avatars?: React.ReactNode;
+  /** When set, the whole tile becomes a link to this destination. */
+  href?: string;
 }) {
   // An explicit `bar` wins; otherwise accented tiles still get their own bar.
   const barColor: BarColor | undefined = bar ?? (accent === "navy" ? undefined : accent);
 
-  return (
-    <div className="relative neu-card p-5 md:p-6 overflow-hidden transition-transform hover:-translate-y-0.5">
+  const inner = (
+    <>
       {barColor && (
         <span aria-hidden className={cn("absolute top-0 left-6 right-6 h-0.5 rounded-b-sm opacity-85", BAR[barColor])} />
       )}
@@ -75,8 +78,35 @@ export function StatTile({
       <div className={cn("mt-4 font-stat font-bold text-4xl tracking-tight", NUMBER_COLOR[accent])}>{value}</div>
       {hint && <div className="mt-1 text-xs text-[color:var(--color-stone)]">{hint}</div>}
       {avatars && <div className="absolute bottom-5 right-5">{avatars}</div>}
-    </div>
+      {href && !avatars && (
+        <ArrowUpRight
+          aria-hidden
+          className={cn(
+            "absolute bottom-5 right-5 h-4 w-4 opacity-0 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
+            barColor ? BAR_ICON[barColor] : ICON_COLOR[accent]
+          )}
+        />
+      )}
+    </>
   );
+
+  const base = "relative neu-card p-5 md:p-6 overflow-hidden transition-transform hover:-translate-y-0.5";
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className={cn(
+          base,
+          "group block focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-adm-500)]/40"
+        )}
+      >
+        {inner}
+      </Link>
+    );
+  }
+
+  return <div className={base}>{inner}</div>;
 }
 
 /** Overlapping avatar circles for "team / customers" tiles, with a +N overflow bubble. */

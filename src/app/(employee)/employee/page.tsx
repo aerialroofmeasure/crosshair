@@ -34,9 +34,9 @@ export default async function EmployeeHomePage() {
 
       {/* My numbers */}
       <div className="mt-10 grid gap-4 grid-cols-1 sm:grid-cols-3">
-        <StatTile label="Waiting in queue" value={String(queue.length)} hint="Available to claim" icon={<Inbox className="h-4 w-4" />} accent="emp" />
-        <StatTile label="My ongoing" value={String(ongoing.length)} hint="Claimed by you" icon={<Loader className="h-4 w-4" />} accent="emp" />
-        <StatTile label="My completed" value={String(completed.length)} hint="Delivered by you" icon={<CheckCircle2 className="h-4 w-4" />} bar="success" />
+        <StatTile label="Waiting in queue" value={String(queue.length)} hint="Available to claim" icon={<Inbox className="h-4 w-4" />} accent="emp" href="/employee/queue" />
+        <StatTile label="My ongoing" value={String(ongoing.length)} hint="Claimed by you" icon={<Loader className="h-4 w-4" />} accent="emp" href="/employee/ongoing" />
+        <StatTile label="My completed" value={String(completed.length)} hint="Delivered by you" icon={<CheckCircle2 className="h-4 w-4" />} bar="success" href="/employee/completed" />
       </div>
 
       {/* Quick actions */}
