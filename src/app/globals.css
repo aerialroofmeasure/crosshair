@@ -37,20 +37,28 @@
   --color-border-soft: #e8e2d6;
 
   /* Role accents — premium jewel tones distinguishing the portals while
-     keeping the navy + copper base. Employee = sapphire blue,
+     keeping the navy + copper base. Employee = amethyst purple,
      Admin = deep burgundy. Used as gradients, not flat fills. */
-  --color-emp-200: #b9d3f5;
-  --color-emp-300: #8fb6ec;
-  --color-emp-400: #4f86d6;
-  --color-emp-500: #2f6fc7;
-  --color-emp-600: #245aa6;
-  --color-emp-700: #1c4480;
+  /* Employee accent — amethyst (jewel purple), distinct from admin burgundy. */
+  --color-emp-200: #d9c4ec;
+  --color-emp-300: #b98fd6;
+  --color-emp-400: #9a5fc0;
+  --color-emp-500: #7e44a6;
+  --color-emp-600: #633486;
+  --color-emp-700: #482663;
   --color-adm-200: #e7c2cb;
   --color-adm-300: #cf94a1;
   --color-adm-400: #a84257;
   --color-adm-500: #8f2f43;
   --color-adm-600: #6e2233;
   --color-adm-700: #511826;
+
+  /* Success — reserved for "delivered / completed" states so a finished
+     report reads as green across every portal, independent of role accent. */
+  --color-success-400: #4a9e74;
+  --color-success-500: #3a8c63;
+  --color-success-600: #2f7d54;
+  --color-success-700: #2a6e4b;
 
   /* Typography stacks */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -252,6 +260,15 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
+@utility chip-copper-soft {
+  background-image: linear-gradient(135deg,
+    color-mix(in srgb, var(--color-copper-500) 16%, transparent),
+    color-mix(in srgb, var(--color-copper-300) 8%, transparent));
+  color: var(--color-copper-700);
+  border: 1px solid color-mix(in srgb, var(--color-copper-500) 28%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
 @utility chip-emp-dark {
   background-image: linear-gradient(135deg,
     color-mix(in srgb, var(--color-emp-400) 28%, transparent),
@@ -276,6 +293,18 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 @utility btn-emp-hover { background-image: linear-gradient(180deg, var(--color-emp-300), var(--color-emp-500)); }
+
+/* Outlined amethyst — border-only employee actions (claim, complete,
+   report downloads). Reads lighter and more premium than a solid fill. */
+@utility btn-emp-outline {
+  background-color: transparent;
+  color: var(--color-emp-600);
+  border: 1.5px solid color-mix(in srgb, var(--color-emp-500) 55%, transparent);
+}
+@utility btn-emp-outline-hover {
+  background-color: color-mix(in srgb, var(--color-emp-500) 8%, transparent);
+  border-color: var(--color-emp-500);
+}
 @utility btn-adm {
   background-image: linear-gradient(180deg, var(--color-adm-400), var(--color-adm-600));
   color: #fff;

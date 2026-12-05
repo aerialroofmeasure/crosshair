@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { PortalShell } from "@/components/portal/portal-shell";
+import { PortalChrome } from "@/components/portal/portal-chrome";
 import { getProfile } from "@/lib/profile";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -10,9 +10,9 @@ export default async function PortalLayout({ children }: { children: React.React
     if (process.env.NEXT_PUBLIC_SUPABASE_URL) redirect("/login");
     // env not configured — let dev continue with a placeholder identity.
     return (
-      <PortalShell email="you@aerialroofmeasure.com" name="" company="">
+      <PortalChrome role="customer" email="you@aerialroofmeasure.com" name="">
         {children}
-      </PortalShell>
+      </PortalChrome>
     );
   }
 
@@ -21,13 +21,13 @@ export default async function PortalLayout({ children }: { children: React.React
   if (profile.role === "employee") redirect("/employee");
 
   return (
-    <PortalShell
+    <PortalChrome
+      role="customer"
       email={profile.email}
       name={profile.full_name}
-      company={profile.company}
-      isAdmin={profile.role === "admin"}
+      adminShortcut={profile.role === "admin"}
     >
       {children}
-    </PortalShell>
+    </PortalChrome>
   );
 }

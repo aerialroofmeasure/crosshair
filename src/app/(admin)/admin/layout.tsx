@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AdminHeader } from "@/components/admin/admin-header";
+import { PortalChrome } from "@/components/portal/portal-chrome";
 import { getProfile } from "@/lib/profile";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -15,12 +15,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="min-h-screen bg-[color:var(--color-warm-white)]">
-      <AdminHeader email={profile?.email ?? ""} name={profile?.full_name} />
-
-      <main className="container-page py-10 max-w-[1400px]">
-        {children}
-      </main>
-    </div>
+    <PortalChrome role="admin" email={profile?.email ?? ""} name={profile?.full_name}>
+      {children}
+    </PortalChrome>
   );
 }

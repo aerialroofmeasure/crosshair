@@ -1,6 +1,23 @@
 import { MapPin, Link2, Mail, ExternalLink, Clock } from "lucide-react";
 import { StatusPill } from "@/components/portal/status-pill";
 import { formatRef, formatLabelShort, speedLabelShort, type OrderStatus } from "@/lib/orders";
+import { cn } from "@/lib/utils";
+
+/** Left accent stripe per status — mirrors the admin order cards. */
+function stripeFor(status: OrderStatus): string {
+  switch (status) {
+    case "paid":
+      return "bg-gradient-to-b from-amber-400 to-amber-600";
+    case "in_progress":
+      return "bg-gradient-to-b from-[color:var(--color-emp-400)] to-[color:var(--color-emp-600)]";
+    case "delivered":
+      return "bg-gradient-to-b from-[color:var(--color-copper-400)] to-[color:var(--color-copper-600)]";
+    case "cancelled":
+      return "bg-gradient-to-b from-red-400 to-red-600";
+    default:
+      return "bg-gradient-to-b from-[color:var(--color-stone)] to-[color:var(--color-charcoal)]";
+  }
+}
 
 export interface OrderCardData {
   order_number: number;
@@ -42,7 +59,8 @@ export function OrderCard({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="neu-card p-6 transition-transform hover:-translate-y-0.5">
+    <div className="relative neu-card p-6 pl-7 overflow-hidden transition-transform hover:-translate-y-0.5">
+      <span aria-hidden className={cn("absolute left-0 top-5 bottom-5 w-1 rounded-r-full", stripeFor(order.status))} />
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
