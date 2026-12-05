@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Loader2, Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 interface SupportFormProps {
@@ -164,20 +165,17 @@ function SelectField({
   options: readonly string[];
 }) {
   return (
-    <label className="block">
+    <div className="block">
       <span className="block text-sm font-medium text-[color:var(--color-navy-900)] mb-2">{label}</span>
-      <select
+      <Select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full h-11 px-3 rounded-lg border border-[color:var(--color-border-soft)] bg-white shadow-[inset_0_1px_2px_rgba(11,30,58,0.04)] focus:border-[color:var(--color-copper-500)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-copper-500)]/20 transition appearance-none"
-      >
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={onChange}
+        options={options.map((o) => ({ value: o, label: o }))}
+        ariaLabel={label}
+        variant="field"
+        className="h-11 rounded-lg"
+      />
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MapPin, Link2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 type Mode = "type" | "link";
@@ -277,24 +278,20 @@ function SelectField({
   className?: string;
 }) {
   return (
-    <label className={cn("block", className)}>
+    <div className={cn("block", className)}>
       <span className="block text-sm font-medium text-[color:var(--color-navy-900)] mb-2">
         {label}
         {required && <span className="text-[color:var(--color-copper-600)]"> *</span>}
       </span>
-      <select
+      <Select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        required={required}
-        className="w-full h-12 px-3 rounded-lg border border-[color:var(--color-border-soft)] bg-white focus:border-[color:var(--color-copper-500)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-copper-500)]/20 transition appearance-none"
-      >
-        <option value="">—</option>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={onChange}
+        options={options.map((o) => ({ value: o, label: o }))}
+        placeholder="—"
+        ariaLabel={label}
+        variant="field"
+        className="rounded-lg"
+      />
+    </div>
   );
 }

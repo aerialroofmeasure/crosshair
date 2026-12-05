@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Check, ChevronDown } from "lucide-react";
+import { Loader2, Check } from "lucide-react";
+import { Select, type SelectOption } from "@/components/ui/select";
 import { STATUS_LABELS, type OrderStatus } from "@/lib/orders";
-import { cn } from "@/lib/utils";
 
-const OPTIONS: OrderStatus[] = ["pending_payment", "paid", "in_progress", "delivered", "cancelled"];
+const OPTIONS: SelectOption[] = (
+  ["pending_payment", "paid", "in_progress", "delivered", "cancelled"] as OrderStatus[]
+).map((s) => ({ value: s, label: STATUS_LABELS[s] }));
 
 export function StatusSelect({ orderId, current }: { orderId: string; current: OrderStatus }) {
   const router = useRouter();
@@ -45,26 +47,15 @@ export function StatusSelect({ orderId, current }: { orderId: string; current: O
 
   return (
     <div className="flex items-center gap-2">
-      <div className="relative">
-        <select
-          value={value}
-          onChange={(e) => save(e.target.value as OrderStatus)}
-          disabled={pending}
-          aria-label="Set order status"
-          className={cn(
-            "neu-btn hover:neu-btn-hover h-10 min-w-[168px] w-full appearance-none rounded-xl pl-4 pr-9 text-sm text-[color:var(--color-navy-900)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-copper-500)]/30 transition",
-            error && "ring-2 ring-red-300",
-            pending && "opacity-60 cursor-not-allowed"
-          )}
-        >
-          {OPTIONS.map((o) => (
-            <option key={o} value={o}>
-              {STATUS_LABELS[o]}
-            </option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--color-stone)]" />
-      </div>
+      <Select
+        value={value}
+        onChange={(v) => save(v as OrderStatus)}
+        options={OPTIONS}
+        ariaLabel="Set order status"
+        variant="neu"
+        disabled={pending}
+        invalid={!!error}
+      />
       {pending && <Loader2 className="h-3.5 w-3.5 animate-spin text-[color:var(--color-stone)]" />}
       {!pending && saved && <Check className="h-3.5 w-3.5 text-[color:var(--color-copper-600)]" />}
       {error && <span className="text-xs text-red-600">{error}</span>}
