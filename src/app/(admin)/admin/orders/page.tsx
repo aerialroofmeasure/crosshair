@@ -212,8 +212,8 @@ function AdminOrderCard({
             control joins it, the pair stacks at the top-right. */}
         <div
           className={cn(
-            "flex flex-col gap-2",
-            hasAssign ? "lg:items-end lg:self-start" : "lg:items-center lg:justify-center lg:self-stretch"
+            "flex flex-col gap-2 lg:items-end",
+            hasAssign ? "lg:self-start" : "lg:justify-center lg:self-stretch"
           )}
         >
           <StatusSelect orderId={o.id} current={o.status} size={hasAssign ? "sm" : "lg"} />
