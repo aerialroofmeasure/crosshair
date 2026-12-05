@@ -1,4 +1,3 @@
-import { PageHeader } from "@/components/portal/page-header";
 import { EmployeeManager, type EmployeeRow } from "@/components/admin/employee-manager";
 import { fetchProfilesByRole, fetchStaffOrders, displayName } from "@/lib/staff";
 
@@ -27,24 +26,9 @@ export default async function AdminEmployeesPage() {
     completed: completedBy.get(e.id) ?? 0,
   }));
 
-  const activeCount = rows.filter((r) => r.is_active).length;
-
   return (
     <div>
-      <PageHeader
-        eyebrow="Admin"
-        title="Employees"
-        description="Create accounts, reset passwords, and enable or disable your fulfillment team."
-        action={
-          <span className="inline-flex items-center gap-2 rounded-full neu-inset px-4 h-10 text-sm font-semibold text-[color:var(--color-navy-900)]">
-            {activeCount} active · {rows.length} total
-          </span>
-        }
-      />
-
-      <div className="mt-10 max-w-4xl">
-        <EmployeeManager employees={rows} />
-      </div>
+      <EmployeeManager employees={rows} />
     </div>
   );
 }

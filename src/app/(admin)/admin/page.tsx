@@ -39,6 +39,7 @@ export default async function AdminOverviewPage() {
     { total: 0, toAssign: 0, ongoing: 0, delivered: 0 }
   );
   const activeEmployees = employees.filter((e) => e.is_active).length;
+  const disabledEmployees = employees.length - activeEmployees;
   const teamInitials = employees.filter((e) => e.is_active).map(initialsOf);
   const customerInitials = customers.map(initialsOf);
 
@@ -73,7 +74,7 @@ export default async function AdminOverviewPage() {
         <StatTile
           label="Active team"
           value={String(activeEmployees)}
-          hint={`${employees.length} total`}
+          hint={`${employees.length} total${disabledEmployees > 0 ? ` · ${disabledEmployees} disabled` : ""}`}
           icon={<UserCog className="h-4 w-4" />}
           accent="adm"
           avatars={teamInitials.length > 0 ? <AvatarStack initials={teamInitials} total={activeEmployees} tone="adm" /> : undefined}

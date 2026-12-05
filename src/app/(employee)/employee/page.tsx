@@ -24,6 +24,12 @@ export default async function EmployeeHomePage() {
         eyebrow="Fulfillment · Home"
         title={first ? `Welcome back, ${first}.` : "Your fulfillment home"}
         description="Pick up new work, finish what you've claimed, and download anything you've delivered."
+        action={
+          <span className="inline-flex items-center gap-2 rounded-full neu-inset px-4 h-10 text-sm font-semibold text-[color:var(--color-emp-700)]">
+            <span className="h-2 w-2 rounded-full bg-[color:var(--color-emp-500)]" />
+            {queue.length} waiting in queue
+          </span>
+        }
       />
 
       {/* My numbers */}

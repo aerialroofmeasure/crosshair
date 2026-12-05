@@ -1,4 +1,4 @@
-import { ArrowRight, FolderOpen, FilePlus, MapPin, Link2, CheckCircle2, Clock } from "lucide-react";
+import { ArrowRight, FolderOpen, FilePlus, Clock } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/portal/page-header";
 import { EmptyCard } from "@/components/portal/empty-card";
@@ -6,6 +6,7 @@ import { StatusPill } from "@/components/portal/status-pill";
 import { ReportDownloads, type DownloadableFile } from "@/components/portal/report-downloads";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatRef, formatLabelShort, speedLabelShort, type OrderStatus, type FileKind } from "@/lib/orders";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Orders" };
 export const dynamic = "force-dynamic";
@@ -74,7 +75,7 @@ export default async function OrdersPage() {
         title="All your orders"
         description="Track what's in progress and download your finished reports."
         action={
-          <ButtonLink href="/portal/orders/new" size="md">
+          <ButtonLink href="/portal/orders/new" size="md" variant="secondary">
             <FilePlus className="h-4 w-4" />
             New order
           </ButtonLink>
@@ -97,144 +98,67 @@ export default async function OrdersPage() {
           />
         </div>
       ) : (
-        <div className="mt-10 space-y-12">
-          <Section icon={<Clock className="h-4 w-4" />} title="Pending & in progress" count={pending.length}>
-            {pending.length === 0 ? (
-              <Muted>Nothing in progress right now.</Muted>
-            ) : (
-              <div className="grid gap-4">
-                {pending.map((o) => (
-                  <PendingRow key={o.id} order={o} />
-                ))}
-              </div>
-            )}
-          </Section>
-
-          <Section icon={<CheckCircle2 className="h-4 w-4" />} title="Completed" count={completed.length}>
-            {completed.length === 0 ? (
-              <Muted>Your delivered reports and downloads will appear here.</Muted>
-            ) : (
-              <div className="grid gap-4">
-                {completed.map((o) => (
-                  <CompletedCard key={o.id} order={o} files={filesByOrder.get(o.id) ?? []} />
-                ))}
-              </div>
-            )}
-          </Section>
-
-          {cancelled.length > 0 && (
-            <Section title="Cancelled" count={cancelled.length}>
-              <div className="grid gap-4">
-                {cancelled.map((o) => (
-                  <PendingRow key={o.id} order={o} />
-                ))}
-              </div>
-            </Section>
-          )}
+        <div className="mt-10 grid gap-4">
+          {[...pending, ...completed, ...cancelled].map((o) => (
+            <CustomerOrderCard key={o.id} order={o} files={filesByOrder.get(o.id) ?? []} />
+          ))}
         </div>
       )}
     </div>
   );
 }
 
-function Section({
-  icon,
-  title,
-  count,
-  children,
-}: {
-  icon?: React.ReactNode;
-  title: string;
-  count: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <div className="flex items-center gap-2 mb-4">
-        {icon && (
-          <span className="h-7 w-7 rounded-lg bg-[color:var(--color-navy-900)] text-[color:var(--color-copper-300)] flex items-center justify-center">
-            {icon}
-          </span>
-        )}
-        <h2 className="text-xs font-semibold tracking-[0.18em] uppercase text-[color:var(--color-copper-600)]">{title}</h2>
-        <span className="text-xs text-[color:var(--color-stone)]">· {count}</span>
-      </div>
-      {children}
-    </section>
-  );
+/** Left accent stripe per status — mirrors the staff order cards. */
+function stripeFor(status: OrderStatus): string {
+  switch (status) {
+    case "in_progress":
+      return "bg-gradient-to-b from-[color:var(--color-copper-400)] to-[color:var(--color-copper-600)]";
+    case "delivered":
+      return "bg-gradient-to-b from-[color:var(--color-copper-400)] to-[color:var(--color-copper-600)]";
+    case "cancelled":
+      return "bg-gradient-to-b from-red-400 to-red-600";
+    case "paid":
+      return "bg-gradient-to-b from-[color:var(--color-copper-400)] to-[color:var(--color-copper-600)]";
+    default:
+      return "bg-gradient-to-b from-[color:var(--color-stone)] to-[color:var(--color-charcoal)]";
+  }
 }
 
-function Muted({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl neu-inset px-6 py-8 text-center text-sm text-[color:var(--color-stone)]">{children}</div>
-  );
-}
+/** Compact customer order card — mirrors the prototype's `custOrderCard`. */
+function CustomerOrderCard({ order: o, files }: { order: OrderRow; files: DownloadableFile[] }) {
+  const dateLine =
+    o.status === "delivered" && o.completed_at
+      ? `Delivered ${new Date(o.completed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+      : `Placed ${new Date(o.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
 
-function PendingRow({ order: o }: { order: OrderRow }) {
   return (
-    <div className="neu-card p-5 flex flex-wrap items-center justify-between gap-4">
+    <div className="relative neu-card p-5 pl-6 overflow-hidden transition-transform hover:-translate-y-0.5">
+      <span aria-hidden className={cn("absolute left-0 top-5 bottom-5 w-1 rounded-r-full", stripeFor(o.status))} />
       <div className="min-w-0">
         <div className="flex items-center gap-2.5">
           <span className="font-numeric font-semibold text-sm text-[color:var(--color-navy-900)]">{formatRef(o.order_number)}</span>
           <StatusPill status={o.status} />
         </div>
-        <div className="mt-1.5 text-sm font-medium text-[color:var(--color-navy-900)] flex items-center gap-1.5">
-          {o.location_mode === "link" ? (
-            <Link2 className="h-3.5 w-3.5 text-[color:var(--color-stone)]" />
-          ) : (
-            <MapPin className="h-3.5 w-3.5 text-[color:var(--color-stone)]" />
-          )}
-          {addressLine(o)}
-        </div>
-        <div className="mt-0.5 text-xs text-[color:var(--color-stone)]">
-          {o.service_name} · {formatLabelShort(o.format)} · {speedLabelShort(o.speed)}
+        <div className="mt-2.5 text-[15px] font-medium text-[color:var(--color-navy-900)]">{o.service_name}</div>
+        <div className="mt-1 text-xs text-[color:var(--color-stone)]">
+          {formatLabelShort(o.format)} · {speedLabelShort(o.speed)}
         </div>
       </div>
-      <div className="text-right">
-        <div className="font-numeric font-semibold text-sm text-[color:var(--color-navy-900)]">${(o.total_cents / 100).toFixed(0)}</div>
-        <div className="text-xs text-[color:var(--color-stone)]">
-          {new Date(o.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-        </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[color:var(--color-border-soft)]">
+        <span className="inline-flex items-center gap-1.5 text-xs text-[color:var(--color-stone)]">
+          <Clock className="h-3 w-3" />
+          {dateLine}
+        </span>
+        {o.status === "delivered" ? (
+          <ReportDownloads files={files} compact accent="copper" />
+        ) : o.status === "cancelled" ? null : (
+          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold bg-[color:var(--color-copper-500)]/14 text-[color:var(--color-copper-700)] border border-[color:var(--color-copper-500)]/30">
+            <Clock className="h-3 w-3" />
+            Preparing
+          </span>
+        )}
       </div>
     </div>
   );
-}
-
-function CompletedCard({ order: o, files }: { order: OrderRow; files: DownloadableFile[] }) {
-  return (
-    <div className="neu-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="font-numeric font-semibold text-sm text-[color:var(--color-navy-900)]">{formatRef(o.order_number)}</span>
-            <StatusPill status={o.status} />
-          </div>
-          <div className="mt-1.5 text-sm font-medium text-[color:var(--color-navy-900)] flex items-center gap-1.5">
-            {o.location_mode === "link" ? (
-              <Link2 className="h-3.5 w-3.5 text-[color:var(--color-stone)]" />
-            ) : (
-              <MapPin className="h-3.5 w-3.5 text-[color:var(--color-stone)]" />
-            )}
-            {addressLine(o)}
-          </div>
-          <div className="mt-0.5 text-xs text-[color:var(--color-stone)]">
-            {o.service_name} · {formatLabelShort(o.format)}
-            {o.completed_at && (
-              <> · delivered {new Date(o.completed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</>
-            )}
-          </div>
-        </div>
-        <div className="font-numeric font-semibold text-sm text-[color:var(--color-navy-900)]">${(o.total_cents / 100).toFixed(0)}</div>
-      </div>
-      <div className="mt-4 pt-4 border-t border-[color:var(--color-border-soft)]">
-        <div className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[color:var(--color-stone)] mb-2.5">Your report files</div>
-        <ReportDownloads files={files} />
-      </div>
-    </div>
-  );
-}
-
-function addressLine(o: OrderRow) {
-  if (o.location_mode === "link") return "Pinned via map link";
-  return [o.street, o.city, o.state, o.zip].filter(Boolean).join(", ");
 }

@@ -22,6 +22,13 @@ const DL_ICON: Record<DownloadAccent, string> = {
   emp: "text-[color:var(--color-emp-600)]",
 };
 
+/** Outlined label-chip tint for the compact variant (mirrors prototype `.dlbtn`). */
+const OUTLINE_STYLE: Record<DownloadAccent, string> = {
+  copper:
+    "border-[1.5px] border-[color:var(--color-copper-500)]/45 text-[color:var(--color-copper-700)] hover:border-[color:var(--color-copper-500)] hover:bg-[color:var(--color-copper-500)]/8",
+  emp: "btn-emp-outline hover:btn-emp-outline-hover",
+};
+
 function prettySize(bytes: number | null): string | null {
   if (!bytes && bytes !== 0) return null;
   if (bytes < 1024) return `${bytes} B`;
@@ -49,8 +56,30 @@ export function ReportDownloads({
     );
   }
 
+  // Compact: small label-only chips (PDF / ESX) for card footers — mirrors the
+  // prototype's `.dlbtn`. The outline tint follows the portal accent.
+  if (compact) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {files.map((f) => (
+          <a
+            key={f.id}
+            href={`/api/reports/${f.id}`}
+            className={cn(
+              "group inline-flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-[13px] font-semibold transition-all",
+              OUTLINE_STYLE[accent]
+            )}
+          >
+            <Download className="h-3.5 w-3.5 transition-transform group-hover:translate-y-0.5" />
+            {FILE_KIND_LABELS[f.kind]}
+          </a>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className={compact ? "flex flex-wrap gap-2" : "grid gap-2 sm:grid-cols-2"}>
+    <div className="grid gap-2 sm:grid-cols-2">
       {files.map((f) => {
         const size = prettySize(f.size_bytes);
         return (

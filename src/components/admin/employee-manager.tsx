@@ -17,6 +17,7 @@ import {
   ArrowUpCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/portal/page-header";
 
 export interface EmployeeRow {
   id: string;
@@ -36,20 +37,45 @@ function randomPassword(): string {
 }
 
 export function EmployeeManager({ employees }: { employees: EmployeeRow[] }) {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+
   return (
-    <div className="space-y-6">
-      <CreateEmployee />
-      {employees.length === 0 ? (
-        <div className="neu-inset rounded-2xl px-6 py-10 text-center text-sm text-[color:var(--color-stone)]">
-          No employees yet. Add your first one above — they can sign in right away with the temporary password.
-        </div>
-      ) : (
-        <div className="grid gap-4">
-          {employees.map((e) => (
-            <EmployeeCard key={e.id} employee={e} />
-          ))}
-        </div>
-      )}
+    <div>
+      <PageHeader
+        eyebrow="Admin"
+        title="Employees"
+        description="Create accounts, reset passwords, promote customers, and manage your fulfillment team."
+        action={
+          <button
+            onClick={() => { setOpen(true); setDone(null); }}
+            className="btn-adm hover:btn-adm-hover inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium"
+          >
+            <UserPlus className="h-4 w-4" />
+            Add employee
+          </button>
+        }
+      />
+
+      <div className="mt-10 space-y-6">
+        {done && (
+          <p className="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-adm-700)]">
+            <Check className="h-4 w-4" /> {done}
+          </p>
+        )}
+        <CreateEmployee open={open} setOpen={setOpen} setDone={setDone} />
+        {employees.length === 0 ? (
+          <div className="neu-inset rounded-2xl px-6 py-10 text-center text-sm text-[color:var(--color-stone)]">
+            No employees yet. Use “Add employee” above — they can sign in right away with the temporary password.
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {employees.map((e) => (
+              <EmployeeCard key={e.id} employee={e} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -63,15 +89,21 @@ interface ExistingCustomer {
   role: string;
 }
 
-function CreateEmployee() {
+function CreateEmployee({
+  open,
+  setOpen,
+  setDone,
+}: {
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  setDone: (v: string | null) => void;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState(randomPassword());
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   // When the email already belongs to a customer, we hold their profile here
   // and open the promote confirmation instead of failing the create.
   const [conflict, setConflict] = useState<ExistingCustomer | null>(null);
@@ -151,28 +183,7 @@ function CreateEmployee() {
     });
   }
 
-  if (!open) {
-    return (
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-[color:var(--color-stone)]">
-          {done ? (
-            <span className="inline-flex items-center gap-1.5 text-[color:var(--color-adm-700)]">
-              <Check className="h-4 w-4" /> {done}
-            </span>
-          ) : (
-            "Create accounts for your fulfillment team."
-          )}
-        </p>
-        <button
-          onClick={() => { setOpen(true); setDone(null); }}
-          className="neu-btn hover:neu-btn-hover active:neu-btn-active inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium text-[color:var(--color-navy-900)]"
-        >
-          <UserPlus className="h-4 w-4 text-[color:var(--color-adm-600)]" />
-          Add employee
-        </button>
-      </div>
-    );
-  }
+  if (!open) return null;
 
   return (
     <>
