@@ -12,7 +12,16 @@ const OPTIONS: SelectOption[] = (
   ["pending_payment", "paid", "in_progress", "delivered", "cancelled"] as OrderStatus[]
 ).map((s) => ({ value: s, label: STATUS_LABELS[s] }));
 
-export function StatusSelect({ orderId, current }: { orderId: string; current: OrderStatus }) {
+export function StatusSelect({
+  orderId,
+  current,
+  size = "sm",
+}: {
+  orderId: string;
+  current: OrderStatus;
+  /** "lg" = a slightly larger pill, used when the status is the only control. */
+  size?: "sm" | "lg";
+}) {
   const router = useRouter();
   const [value, setValue] = useState<OrderStatus>(current);
   const [pending, startTransition] = useTransition();
@@ -59,7 +68,11 @@ export function StatusSelect({ orderId, current }: { orderId: string; current: O
         variant="pill"
         leadingDot
         triggerLabel={STATUS_LABELS[value]}
-        className={cn(statusToneClasses(value), pending && "animate-pulse")}
+        className={cn(
+          statusToneClasses(value),
+          size === "lg" && "px-4 py-1.5 text-sm gap-2",
+          pending && "animate-pulse"
+        )}
         disabled={pending}
         invalid={!!error}
       />

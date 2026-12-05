@@ -140,6 +140,9 @@ function AdminOrderCard({
   employees: AssignOption[];
 }) {
   const meta = statusMeta(o.status, !!o.assigned_to);
+  // Orders that are paid or in progress also get an assignment control, so the
+  // controls column then holds two items instead of just the status pill.
+  const hasAssign = o.status === "paid" || o.status === "in_progress";
   return (
     <div className="relative neu-card p-5 lg:p-6 pl-6 lg:pl-7 overflow-hidden transition-transform hover:-translate-y-0.5">
       <span aria-hidden className={cn("absolute left-0 top-4 bottom-4 w-1 rounded-r-full", meta.stripe)} />
@@ -204,10 +207,17 @@ function AdminOrderCard({
           </div>
         </div>
 
-        {/* Controls — the status pill doubles as the update dropdown */}
-        <div className="flex flex-col gap-2 lg:items-end">
-          <StatusSelect orderId={o.id} current={o.status} />
-          {(o.status === "paid" || o.status === "in_progress") && (
+        {/* Controls — the status pill doubles as the update dropdown. When it's
+            the only control, it sits centered in the column; once an Assign
+            control joins it, the pair stacks at the top-right. */}
+        <div
+          className={cn(
+            "flex flex-col gap-2",
+            hasAssign ? "lg:items-end lg:self-start" : "lg:items-center lg:justify-center lg:self-stretch"
+          )}
+        >
+          <StatusSelect orderId={o.id} current={o.status} size={hasAssign ? "sm" : "lg"} />
+          {hasAssign && (
             <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
           )}
         </div>
