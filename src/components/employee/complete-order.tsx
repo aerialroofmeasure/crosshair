@@ -65,9 +65,9 @@ export function CompleteOrder({ orderId, format }: { orderId: string; format: st
     return (
       <button
         onClick={() => setOpen(true)}
-        className="neu-btn hover:neu-btn-hover active:neu-btn-active inline-flex items-center gap-2 rounded-full px-5 h-10 text-sm font-medium text-[color:var(--color-navy-900)]"
+        className="btn-emp-outline hover:btn-emp-outline-hover inline-flex items-center gap-2 rounded-xl px-5 h-11 text-sm font-semibold transition-all hover:-translate-y-0.5"
       >
-        <CheckCircle2 className="h-4 w-4 text-[color:var(--color-copper-600)]" />
+        <CheckCircle2 className="h-4 w-4" />
         Mark complete
       </button>
     );
@@ -147,9 +147,9 @@ export function CompleteOrder({ orderId, format }: { orderId: string; format: st
           onClick={submit}
           disabled={!canSubmit || pending}
           className={cn(
-            "inline-flex items-center gap-2 rounded-full px-5 h-10 text-sm font-medium text-white transition",
+            "inline-flex items-center gap-2 rounded-xl px-5 h-10 text-sm font-semibold text-white transition",
             canSubmit && !pending
-              ? "bg-[color:var(--color-copper-500)] hover:bg-[color:var(--color-copper-600)]"
+              ? "btn-emp hover:btn-emp-hover"
               : "bg-[color:var(--color-stone)]/50 cursor-not-allowed"
           )}
         >

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { EmployeeShell } from "@/components/employee/employee-shell";
+import { PortalChrome } from "@/components/portal/portal-chrome";
 import { getProfile, isStaffRole } from "@/lib/profile";
 
 export const metadata = { title: "Fulfillment" };
@@ -11,9 +11,9 @@ export default async function EmployeeLayout({ children }: { children: React.Rea
   if (!profile) {
     if (process.env.NEXT_PUBLIC_SUPABASE_URL) redirect("/login?next=/employee");
     return (
-      <EmployeeShell email="employee@aerialroofmeasure.com" name="Employee">
+      <PortalChrome role="employee" email="employee@aerialroofmeasure.com" name="Employee">
         {children}
-      </EmployeeShell>
+      </PortalChrome>
     );
   }
 
@@ -24,8 +24,13 @@ export default async function EmployeeLayout({ children }: { children: React.Rea
   if (!isStaffRole(profile.role)) redirect("/portal/dashboard");
 
   return (
-    <EmployeeShell email={profile.email} name={profile.full_name} isAdmin={profile.role === "admin"}>
+    <PortalChrome
+      role="employee"
+      email={profile.email}
+      name={profile.full_name}
+      adminShortcut={profile.role === "admin"}
+    >
       {children}
-    </EmployeeShell>
+    </PortalChrome>
   );
 }

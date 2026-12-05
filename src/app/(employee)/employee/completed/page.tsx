@@ -51,7 +51,7 @@ export default async function EmployeeCompletedPage() {
               }
               action={
                 <div className="w-full pt-1">
-                  <ReportDownloads files={filesMap.get(o.id) ?? []} compact />
+                  <ReportDownloads files={filesMap.get(o.id) ?? []} compact accent="emp" />
                 </div>
               }
             />

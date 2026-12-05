@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Hand, AlertCircle } from "lucide-react";
+import { Loader2, ArrowDownToLine, AlertCircle } from "lucide-react";
 
 export function ClaimButton({ orderId }: { orderId: string }) {
   const router = useRouter();
@@ -40,9 +40,9 @@ export function ClaimButton({ orderId }: { orderId: string }) {
       <button
         onClick={claim}
         disabled={pending}
-        className="neu-btn hover:neu-btn-hover active:neu-btn-active inline-flex items-center gap-2 rounded-full px-5 h-10 text-sm font-medium text-[color:var(--color-navy-900)] disabled:opacity-60 disabled:pointer-events-none"
+        className="btn-emp-outline hover:btn-emp-outline-hover inline-flex items-center gap-2 rounded-xl px-5 h-11 text-sm font-semibold transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:pointer-events-none disabled:translate-y-0"
       >
-        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hand className="h-4 w-4 text-[color:var(--color-copper-600)]" />}
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine className="h-4 w-4" />}
         {pending ? "Claiming…" : "Claim order"}
       </button>
     </div>

@@ -1,5 +1,6 @@
 import { Download, FileText } from "lucide-react";
 import { FILE_KIND_LABELS, type FileKind } from "@/lib/orders";
+import { cn } from "@/lib/utils";
 
 export interface DownloadableFile {
   id: string;
@@ -7,6 +8,19 @@ export interface DownloadableFile {
   file_name: string;
   size_bytes: number | null;
 }
+
+/** copper = customer portal (neumorphic), emp = employee portal (outlined amethyst). */
+type DownloadAccent = "copper" | "emp";
+
+const CHIP_STYLE: Record<DownloadAccent, string> = {
+  copper: "neu-btn hover:neu-btn-hover active:neu-btn-active",
+  emp: "btn-emp-outline hover:btn-emp-outline-hover",
+};
+
+const DL_ICON: Record<DownloadAccent, string> = {
+  copper: "text-[color:var(--color-copper-600)]",
+  emp: "text-[color:var(--color-emp-600)]",
+};
 
 function prettySize(bytes: number | null): string | null {
   if (!bytes && bytes !== 0) return null;
@@ -20,7 +34,15 @@ function prettySize(bytes: number | null): string | null {
  * Each link hits /api/reports/[fileId], which authorizes the caller and
  * redirects to a short-lived signed URL.
  */
-export function ReportDownloads({ files, compact = false }: { files: DownloadableFile[]; compact?: boolean }) {
+export function ReportDownloads({
+  files,
+  compact = false,
+  accent = "copper",
+}: {
+  files: DownloadableFile[];
+  compact?: boolean;
+  accent?: DownloadAccent;
+}) {
   if (files.length === 0) {
     return (
       <p className="text-xs text-[color:var(--color-stone)] italic">Files are being finalized.</p>
@@ -35,7 +57,7 @@ export function ReportDownloads({ files, compact = false }: { files: Downloadabl
           <a
             key={f.id}
             href={`/api/reports/${f.id}`}
-            className="group neu-btn hover:neu-btn-hover active:neu-btn-active inline-flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm transition"
+            className={cn("group inline-flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm transition-all", CHIP_STYLE[accent])}
           >
             <span className="h-8 w-8 rounded-lg bg-[color:var(--color-navy-900)] text-[color:var(--color-copper-300)] flex items-center justify-center flex-shrink-0">
               <FileText className="h-4 w-4" />
@@ -47,7 +69,7 @@ export function ReportDownloads({ files, compact = false }: { files: Downloadabl
                 {size ? ` · ${size}` : ""}
               </span>
             </span>
-            <Download className="h-4 w-4 text-[color:var(--color-copper-600)] flex-shrink-0 transition-transform group-hover:translate-y-0.5" />
+            <Download className={cn("h-4 w-4 flex-shrink-0 transition-transform group-hover:translate-y-0.5", DL_ICON[accent])} />
           </a>
         );
       })}

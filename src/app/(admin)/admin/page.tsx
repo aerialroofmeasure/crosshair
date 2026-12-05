@@ -1,8 +1,20 @@
 import { ClipboardList, Loader, CheckCircle2, Users, UserCog, Inbox } from "lucide-react";
 import { PageHeader } from "@/components/portal/page-header";
-import { StatTile, ActionCard } from "@/components/portal/overview-cards";
+import { StatTile, ActionCard, AvatarStack } from "@/components/portal/overview-cards";
 import { getProfile } from "@/lib/profile";
 import { fetchStaffOrders, fetchProfilesByRole } from "@/lib/staff";
+
+/** Two-letter initials from a name, falling back to the email local-part. */
+function initialsOf(p: { full_name?: string | null; email?: string | null }): string {
+  return (
+    (p.full_name || p.email || "")
+      .split(/[\s@._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "·"
+  );
+}
 
 export const metadata = { title: "Admin · Overview" };
 export const dynamic = "force-dynamic";
@@ -27,6 +39,8 @@ export default async function AdminOverviewPage() {
     { total: 0, toAssign: 0, ongoing: 0, delivered: 0 }
   );
   const activeEmployees = employees.filter((e) => e.is_active).length;
+  const teamInitials = employees.filter((e) => e.is_active).map(initialsOf);
+  const customerInitials = customers.map(initialsOf);
 
   return (
     <div>
@@ -51,13 +65,27 @@ export default async function AdminOverviewPage() {
       <div className="mt-10 grid gap-4 grid-cols-2 lg:grid-cols-4">
         <StatTile label="To assign" value={String(stats.toAssign)} hint="Paid · unclaimed" icon={<Inbox className="h-4 w-4" />} accent="adm" />
         <StatTile label="Ongoing" value={String(stats.ongoing)} hint="Being worked now" icon={<Loader className="h-4 w-4" />} accent="adm" />
-        <StatTile label="Delivered" value={String(stats.delivered)} hint="Lifetime reports" icon={<CheckCircle2 className="h-4 w-4" />} />
-        <StatTile label="Total orders" value={String(stats.total)} hint="All time" icon={<ClipboardList className="h-4 w-4" />} />
+        <StatTile label="Delivered" value={String(stats.delivered)} hint="Lifetime reports" icon={<CheckCircle2 className="h-4 w-4" />} bar="success" />
+        <StatTile label="Total orders" value={String(stats.total)} hint="All time" icon={<ClipboardList className="h-4 w-4" />} bar="navy" />
       </div>
 
-      <div className="mt-4 grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Active team" value={String(activeEmployees)} hint={`${employees.length} total`} icon={<UserCog className="h-4 w-4" />} accent="adm" />
-        <StatTile label="Customers" value={String(customers.length)} hint="Registered" icon={<Users className="h-4 w-4" />} />
+      <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2">
+        <StatTile
+          label="Active team"
+          value={String(activeEmployees)}
+          hint={`${employees.length} total`}
+          icon={<UserCog className="h-4 w-4" />}
+          accent="adm"
+          avatars={teamInitials.length > 0 ? <AvatarStack initials={teamInitials} total={activeEmployees} tone="adm" /> : undefined}
+        />
+        <StatTile
+          label="Customers"
+          value={String(customers.length)}
+          hint="Registered"
+          icon={<Users className="h-4 w-4" />}
+          bar="copper"
+          avatars={customerInitials.length > 0 ? <AvatarStack initials={customerInitials} total={customers.length} tone="navy" /> : undefined}
+        />
       </div>
 
       {/* Quick actions */}

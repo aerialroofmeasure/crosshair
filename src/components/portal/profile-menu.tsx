@@ -22,6 +22,11 @@ interface ProfileMenuProps {
   trigger?: "pill" | "row";
   /** Which way the panel opens relative to the trigger. */
   openDir?: "down" | "up";
+  /**
+   * Surface the trigger sits on. "dark" (default) suits a navy bar/sidebar;
+   * "light" suits the warm-white floating header and shows name + role.
+   */
+  tone?: "light" | "dark";
 }
 
 const AVATAR_GRADIENT: Record<Accent, string> = {
@@ -62,6 +67,7 @@ export function ProfileMenu({
   accent = "copper",
   trigger = "pill",
   openDir = "down",
+  tone = "dark",
 }: ProfileMenuProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -112,7 +118,22 @@ export function ProfileMenu({
 
   return (
     <div ref={wrapRef} className="relative">
-      {trigger === "pill" ? (
+      {trigger === "pill" && tone === "light" ? (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className="flex items-center gap-2.5 rounded-full border border-[color:var(--color-border-soft)] bg-white/60 pl-1 pr-3 py-1 hover:bg-white hover:shadow-[0_4px_12px_-5px_rgba(11,30,58,0.25)] transition"
+        >
+          {avatar("h-9 w-9 text-[11px]")}
+          <span className="hidden sm:block text-left leading-tight">
+            <span className="block text-[13px] font-semibold text-[color:var(--color-navy-900)] truncate max-w-[9rem]">{name || "Account"}</span>
+            <span className="block text-[11px] text-[color:var(--color-stone)]">{roleLabel}</span>
+          </span>
+          <ChevronDown className={cn("h-3.5 w-3.5 text-[color:var(--color-stone)] transition-transform", open && "rotate-180")} />
+        </button>
+      ) : trigger === "pill" ? (
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
