@@ -37,10 +37,20 @@ export async function POST(req: Request) {
       user_metadata: { full_name: fullName, role: "employee" },
     });
     if (error) {
-      const msg = /already|registered|exists/i.test(error.message)
-        ? "An account with that email already exists."
-        : error.message;
-      return NextResponse.json({ error: msg }, { status: 400 });
+      // If the email already exists, surface the existing account's role so the
+      // admin can choose to promote a customer instead of hitting a dead end.
+      if (/already|registered|exists/i.test(error.message)) {
+        const { data: existing } = await admin
+          .from("profiles")
+          .select("id, email, full_name, role")
+          .eq("email", email)
+          .maybeSingle();
+        if (existing) {
+          return NextResponse.json({ error: "exists", conflict: existing }, { status: 409 });
+        }
+        return NextResponse.json({ error: "An account with that email already exists." }, { status: 409 });
+      }
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
     const userId = data.user?.id;
@@ -63,13 +73,15 @@ export async function POST(req: Request) {
 
 /**
  * PATCH /api/admin/employees — manage an existing employee.
- * Body: { id, action: 'enable' | 'disable' | 'reset_password' | 'rename', password?, full_name? }
+ * Body: { id, action: 'enable' | 'disable' | 'reset_password' | 'rename' | 'set_role', password?, full_name?, role? }
+ * set_role flips a profile between 'customer' and 'employee' (never 'admin',
+ * never the founder/admin account) — used to promote a customer or demote an employee.
  */
 export async function PATCH(req: Request) {
   const guard = await assertAdmin();
   if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: guard.status });
 
-  let body: { id?: string; action?: string; password?: string; full_name?: string };
+  let body: { id?: string; action?: string; password?: string; full_name?: string; role?: string };
   try {
     body = await req.json();
   } catch {
@@ -105,6 +117,43 @@ export async function PATCH(req: Request) {
         const { error } = await admin.from("profiles").update({ full_name: fullName }).eq("id", body.id);
         if (error) throw error;
         await admin.auth.admin.updateUserById(body.id, { user_metadata: { full_name: fullName, role: "employee" } });
+        return NextResponse.json({ ok: true });
+      }
+      case "set_role": {
+        const nextRole = body.role;
+        if (nextRole !== "employee" && nextRole !== "customer") {
+          return NextResponse.json({ error: "Role must be employee or customer." }, { status: 400 });
+        }
+        // Inspect the target first — the single admin (founder) is never
+        // reassignable through this endpoint, and we can't touch a missing row.
+        const { data: target } = await admin
+          .from("profiles")
+          .select("role, full_name, is_active")
+          .eq("id", body.id)
+          .maybeSingle();
+        if (!target) return NextResponse.json({ error: "Account not found." }, { status: 404 });
+        if (target.role === "admin") {
+          return NextResponse.json({ error: "The admin account can't be changed here." }, { status: 403 });
+        }
+        if (target.role === nextRole) {
+          return NextResponse.json({ ok: true }); // already there — no-op
+        }
+        // Promoting a customer should also make sure they're active so they can sign in.
+        const patch =
+          nextRole === "employee"
+            ? { role: nextRole, is_active: true }
+            : { role: nextRole };
+        const { error } = await admin.from("profiles").update(patch).eq("id", body.id);
+        if (error) throw error;
+        // Keep auth metadata in step (updateUserById merges user_metadata keys).
+        await admin.auth.admin.updateUserById(body.id, {
+          user_metadata: { full_name: target.full_name ?? "", role: nextRole },
+        });
+        // If they were previously disabled as an employee and we're promoting,
+        // lift any auth-level ban so the account can actually sign in.
+        if (nextRole === "employee") {
+          await admin.auth.admin.updateUserById(body.id, { ban_duration: "none" });
+        }
         return NextResponse.json({ ok: true });
       }
       default:

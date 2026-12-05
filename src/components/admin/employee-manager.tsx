@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   UserPlus,
+  UserMinus,
   Loader2,
   Check,
   AlertCircle,
@@ -13,6 +14,7 @@ import {
   Copy,
   RefreshCw,
   X,
+  ArrowUpCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +56,13 @@ export function EmployeeManager({ employees }: { employees: EmployeeRow[] }) {
 
 /* ---------------- Create ---------------- */
 
+interface ExistingCustomer {
+  id: string;
+  email: string;
+  full_name: string | null;
+  role: string;
+}
+
 function CreateEmployee() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -63,6 +72,9 @@ function CreateEmployee() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // When the email already belongs to a customer, we hold their profile here
+  // and open the promote confirmation instead of failing the create.
+  const [conflict, setConflict] = useState<ExistingCustomer | null>(null);
 
   function reset() {
     setEmail("");
@@ -81,15 +93,60 @@ function CreateEmployee() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, full_name: name, password }),
         });
+        const data = await res.json().catch(() => ({}));
+
+        // Email already exists. If it's a customer, offer to promote them;
+        // otherwise explain why we can't create it.
+        if (res.status === 409 && data.conflict) {
+          const c = data.conflict as ExistingCustomer;
+          if (c.role === "customer") {
+            setConflict(c);
+            return;
+          }
+          if (c.role === "employee") {
+            setError("That email already belongs to an employee.");
+            return;
+          }
+          setError("That email belongs to the admin account and can't be changed here.");
+          return;
+        }
+
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
           throw new Error(data.error || "Couldn't create the employee.");
         }
         setDone(`${email} created. Share the temporary password: ${password}`);
         reset();
+        setOpen(false);
         router.refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Couldn't create the employee.");
+      }
+    });
+  }
+
+  function promote() {
+    if (!conflict) return;
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await fetch("/api/admin/employees", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: conflict.id, action: "set_role", role: "employee" }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Couldn't promote this customer.");
+        }
+        const label = conflict.full_name?.trim() || conflict.email;
+        setDone(`${label} is now an employee. They keep their existing login — no new password needed.`);
+        setConflict(null);
+        reset();
+        setOpen(false);
+        router.refresh();
+      } catch (e) {
+        setConflict(null);
+        setError(e instanceof Error ? e.message : "Couldn't promote this customer.");
       }
     });
   }
@@ -118,6 +175,15 @@ function CreateEmployee() {
   }
 
   return (
+    <>
+    {conflict && (
+      <PromoteModal
+        customer={conflict}
+        pending={pending}
+        onConfirm={promote}
+        onClose={() => { if (!pending) setConflict(null); }}
+      />
+    )}
     <div className="neu-card p-6 md:p-7">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-display">New employee</h2>
@@ -168,6 +234,7 @@ function CreateEmployee() {
         </button>
       </div>
     </div>
+    </>
   );
 }
 
@@ -176,7 +243,7 @@ function CreateEmployee() {
 function EmployeeCard({ employee: e }: { employee: EmployeeRow }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [panel, setPanel] = useState<null | "rename" | "password">(null);
+  const [panel, setPanel] = useState<null | "rename" | "password" | "demote">(null);
   const [renameValue, setRenameValue] = useState(e.name);
   const [pwValue, setPwValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -238,6 +305,13 @@ function EmployeeCard({ employee: e }: { employee: EmployeeRow }) {
         >
           {e.is_active ? "Disable" : "Enable"}
         </RowBtn>
+        <RowBtn
+          onClick={() => setPanel(panel === "demote" ? null : "demote")}
+          icon={<UserMinus className="h-3.5 w-3.5" />}
+          tone="danger"
+        >
+          Demote
+        </RowBtn>
         {pending && <Loader2 className="h-4 w-4 animate-spin text-[color:var(--color-stone)]" />}
         {ok && !panel && <Check className="h-4 w-4 text-[color:var(--color-copper-600)]" />}
       </div>
@@ -263,12 +337,115 @@ function EmployeeCard({ employee: e }: { employee: EmployeeRow }) {
           mono
         />
       )}
+      {panel === "demote" && (
+        <div className="mt-3 neu-inset rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <p className="flex-1 text-sm text-[color:var(--color-charcoal)] leading-relaxed">
+            Demote <span className="font-medium text-[color:var(--color-navy-900)]">{e.name || e.email}</span> to a customer?
+            They&apos;ll lose employee access and move out of your team. Their login stays the same, and you can promote them again later.
+          </p>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={() => setPanel(null)}
+              disabled={pending}
+              className="px-4 h-10 rounded-full text-sm font-medium text-[color:var(--color-stone)] hover:text-[color:var(--color-navy-900)] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => act({ action: "set_role", role: "customer" })}
+              disabled={pending}
+              className="inline-flex items-center gap-2 rounded-full px-4 h-10 text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:pointer-events-none"
+            >
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserMinus className="h-4 w-4" />}
+              Demote to customer
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-red-600">
           <AlertCircle className="h-3.5 w-3.5" /> {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/* ---------------- Promote modal ---------------- */
+
+function PromoteModal({
+  customer,
+  pending,
+  onConfirm,
+  onClose,
+}: {
+  customer: ExistingCustomer;
+  pending: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const name = customer.full_name?.trim();
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="promote-title"
+    >
+      <div
+        className="absolute inset-0 bg-[color:var(--color-navy-900)]/45 backdrop-blur-sm"
+        onClick={onClose}
+        aria-hidden
+      />
+      <div className="relative neu-card w-full max-w-md p-6 md:p-7 animate-fade-up">
+        <div className="flex items-start gap-4">
+          <div className="h-12 w-12 flex-shrink-0 rounded-2xl bg-[color:var(--color-copper-500)]/12 flex items-center justify-center">
+            <ArrowUpCircle className="h-6 w-6 text-[color:var(--color-copper-600)]" />
+          </div>
+          <div className="min-w-0">
+            <h3 id="promote-title" className="text-lg font-display text-[color:var(--color-navy-900)]">
+              Already a customer
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--color-charcoal)]">
+              {name ? (
+                <>
+                  <span className="font-medium text-[color:var(--color-navy-900)]">{name}</span>{" "}
+                  (<span className="text-[color:var(--color-stone)]">{customer.email}</span>) already has a customer account.
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-[color:var(--color-navy-900)]">{customer.email}</span> already has a customer account.
+                </>
+              )}{" "}
+              Promote them to your fulfillment team?
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 neu-inset rounded-xl px-4 py-3 text-xs leading-relaxed text-[color:var(--color-stone)]">
+          They keep their current login — <span className="font-medium text-[color:var(--color-charcoal)]">no new password</span> is created.
+          Any orders they placed as a customer stay with their account. You can demote them back to a customer at any time.
+        </div>
+
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <button
+            onClick={onClose}
+            disabled={pending}
+            className="px-4 h-11 rounded-full text-sm font-medium text-[color:var(--color-stone)] hover:text-[color:var(--color-navy-900)] disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={pending}
+            className="inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium text-white bg-[color:var(--color-copper-500)] hover:bg-[color:var(--color-copper-600)] disabled:opacity-50 disabled:pointer-events-none"
+          >
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpCircle className="h-4 w-4" />}
+            {pending ? "Promoting…" : "Promote to employee"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
