@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Check } from "lucide-react";
 import { Select, type SelectOption } from "@/components/ui/select";
+import { statusToneClasses } from "@/components/portal/status-pill";
 import { STATUS_LABELS, type OrderStatus } from "@/lib/orders";
+import { cn } from "@/lib/utils";
 
 const OPTIONS: SelectOption[] = (
   ["pending_payment", "paid", "in_progress", "delivered", "cancelled"] as OrderStatus[]
@@ -47,12 +49,17 @@ export function StatusSelect({ orderId, current }: { orderId: string; current: O
 
   return (
     <div className="flex items-center gap-2">
+      {/* The status pill IS the control: it shows the current status and, on
+          click, opens the menu to change it — one datapoint, not two. */}
       <Select
         value={value}
         onChange={(v) => save(v as OrderStatus)}
         options={OPTIONS}
-        ariaLabel="Set order status"
-        variant="neu"
+        ariaLabel="Order status — click to change"
+        variant="pill"
+        leadingDot
+        triggerLabel={STATUS_LABELS[value]}
+        className={cn(statusToneClasses(value), pending && "animate-pulse")}
         disabled={pending}
         invalid={!!error}
       />

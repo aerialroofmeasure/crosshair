@@ -204,37 +204,34 @@ function AdminOrderCard({
           </div>
         </div>
 
-        {/* Controls */}
+        {/* Controls — the status pill doubles as the update dropdown */}
         <div className="flex flex-col gap-2 lg:items-end">
-          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border", meta.pill)}>
-            <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
-            {meta.label}
-          </span>
+          <StatusSelect orderId={o.id} current={o.status} />
           {(o.status === "paid" || o.status === "in_progress") && (
             <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
           )}
-          <StatusSelect orderId={o.id} current={o.status} />
         </div>
       </div>
     </div>
   );
 }
 
-/** Visual treatment per order status — left stripe + status pill. */
-function statusMeta(status: string, assigned: boolean): { stripe: string; pill: string; label: string } {
+/** Left accent stripe per order status. The status itself is shown by the
+ *  pill-dropdown in the controls column, so this is just a quick color cue. */
+function statusMeta(status: string, assigned: boolean): { stripe: string } {
   switch (status) {
     case "paid":
       return assigned
-        ? { stripe: "bg-gradient-to-b from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)]", pill: "bg-[color:var(--color-adm-500)]/12 text-[color:var(--color-adm-700)] border-[color:var(--color-adm-500)]/25", label: "Paid · assigned" }
-        : { stripe: "bg-gradient-to-b from-amber-400 to-amber-600", pill: "bg-amber-500/12 text-amber-700 border-amber-500/30", label: "Paid · to assign" };
+        ? { stripe: "bg-gradient-to-b from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)]" }
+        : { stripe: "bg-gradient-to-b from-amber-400 to-amber-600" };
     case "in_progress":
-      return { stripe: "bg-gradient-to-b from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)]", pill: "bg-[color:var(--color-adm-500)]/12 text-[color:var(--color-adm-700)] border-[color:var(--color-adm-500)]/25", label: "In progress" };
+      return { stripe: "bg-gradient-to-b from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)]" };
     case "delivered":
-      return { stripe: "bg-gradient-to-b from-[color:var(--color-navy-400)] to-[color:var(--color-navy-700)]", pill: "bg-[color:var(--color-copper-500)]/14 text-[color:var(--color-copper-700)] border-[color:var(--color-copper-500)]/30", label: "Delivered" };
+      return { stripe: "bg-gradient-to-b from-[color:var(--color-navy-400)] to-[color:var(--color-navy-700)]" };
     case "cancelled":
-      return { stripe: "bg-gradient-to-b from-red-400 to-red-600", pill: "bg-red-500/10 text-red-600 border-red-500/25", label: "Cancelled" };
+      return { stripe: "bg-gradient-to-b from-red-400 to-red-600" };
     default:
-      return { stripe: "bg-gradient-to-b from-[color:var(--color-stone)] to-[color:var(--color-charcoal)]", pill: "bg-[color:var(--color-stone)]/12 text-[color:var(--color-stone)] border-[color:var(--color-stone)]/25", label: "Pending payment" };
+      return { stripe: "bg-gradient-to-b from-[color:var(--color-stone)] to-[color:var(--color-charcoal)]" };
   }
 }
 

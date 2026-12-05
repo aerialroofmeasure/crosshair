@@ -9,6 +9,12 @@ const toneStyles: Record<string, string> = {
   red: "bg-red-50 text-red-700 border-red-200",
 };
 
+/** Tailwind bg/text/border classes for a status — shared source of truth so the
+ *  read-only pill and the admin pill-dropdown trigger stay in lockstep. */
+export function statusToneClasses(status: OrderStatus): string {
+  return toneStyles[STATUS_TONES[status]];
+}
+
 export function StatusPill({ status, className }: { status: OrderStatus; className?: string }) {
   const tone = STATUS_TONES[status];
   return (

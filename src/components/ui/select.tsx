@@ -18,7 +18,7 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-type Variant = "adm" | "neu" | "field";
+type Variant = "adm" | "neu" | "field" | "pill";
 type Accent = "adm" | "copper" | "navy";
 
 const TRIGGER: Record<Variant, string> = {
@@ -26,12 +26,16 @@ const TRIGGER: Record<Variant, string> = {
   neu: "neu-btn hover:neu-btn-hover active:neu-btn-active h-10 min-w-[168px] pl-4 pr-3 text-[color:var(--color-navy-900)] focus-visible:ring-[color:var(--color-copper-500)]/30",
   field:
     "h-12 w-full border border-[color:var(--color-border-soft)] bg-white px-4 text-[color:var(--color-navy-900)] hover:border-[color:var(--color-copper-400)] focus-visible:border-[color:var(--color-copper-500)] focus-visible:ring-[color:var(--color-copper-500)]/20",
+  // Status-colored pill that doubles as the dropdown trigger. Colors (bg/text/
+  // border) are supplied by the caller via `className`; this just sets shape.
+  pill: "rounded-full border pl-3 pr-2.5 py-1 text-xs font-semibold gap-1.5 whitespace-nowrap transition-shadow hover:shadow-[0_2px_8px_-2px_rgba(11,30,58,0.25)] focus-visible:ring-[color:var(--color-copper-500)]/30",
 };
 
 const CHEVRON: Record<Variant, string> = {
   adm: "text-white/80",
   neu: "text-[color:var(--color-stone)]",
   field: "text-[color:var(--color-stone)]",
+  pill: "text-current opacity-60",
 };
 
 const ACTIVE: Record<Accent, string> = {
@@ -78,6 +82,8 @@ export function Select({
   accent,
   className,
   invalid,
+  leadingDot,
+  triggerLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -89,6 +95,10 @@ export function Select({
   accent?: Accent;
   className?: string;
   invalid?: boolean;
+  /** Show a small status dot (uses `currentColor`) before the label. */
+  leadingDot?: boolean;
+  /** Override the trigger's displayed text (menu still uses option labels). */
+  triggerLabel?: React.ReactNode;
 }) {
   const acc: Accent = accent ?? (variant === "adm" ? "adm" : "copper");
   const [open, setOpen] = useState(false);
@@ -242,12 +252,25 @@ export function Select({
           className
         )}
       >
-        <span className={cn("truncate", !selected && "text-[color:var(--color-stone)]")}>
-          {selected ? selected.label : placeholder}
+        <span
+          className={cn(
+            "inline-flex min-w-0 items-center gap-1.5 truncate",
+            !selected && !triggerLabel && "text-[color:var(--color-stone)]"
+          )}
+        >
+          {leadingDot && (
+            <span aria-hidden className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-current opacity-80" />
+          )}
+          <span className="truncate">{triggerLabel ?? (selected ? selected.label : placeholder)}</span>
         </span>
         <ChevronDown
           aria-hidden
-          className={cn("h-4 w-4 flex-shrink-0 transition-transform", CHEVRON[variant], open && "rotate-180")}
+          className={cn(
+            "flex-shrink-0 transition-transform",
+            variant === "pill" ? "h-3.5 w-3.5" : "h-4 w-4",
+            CHEVRON[variant],
+            open && "rotate-180"
+          )}
         />
       </button>
 
@@ -259,7 +282,16 @@ export function Select({
             role="listbox"
             id={listId}
             tabIndex={-1}
-            style={{ position: "fixed", left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxH }}
+            style={{
+              position: "fixed",
+              left: pos.left,
+              top: pos.top,
+              width: pos.width,
+              // A compact pill trigger would clip the option labels; give the
+              // menu room to show them in full.
+              minWidth: variant === "pill" ? 184 : undefined,
+              maxHeight: pos.maxH,
+            }}
             className={cn(
               "z-[60] overflow-auto rounded-xl bg-[color:var(--color-warm-white)] p-1.5 shadow-[0_20px_44px_-16px_rgba(11,30,58,0.32)] ring-1 ring-[color:var(--color-navy-900)]/8 animate-fade-in",
               pos.up && "-translate-y-full"
