@@ -76,8 +76,8 @@ export default async function AdminOrdersPage({
         <Stat label="Delivered" value={stats.delivered.toString()} tone="navy" />
       </div>
 
-      {/* Filter tabs */}
-      <div className="mt-8 flex flex-wrap gap-2">
+      {/* Filter tabs — segmented control in a recessed track */}
+      <div className="mt-8 inline-flex flex-wrap gap-1 p-1.5 neu-inset rounded-full">
         {TABS.map((t) => {
           const active = t.key === tab;
           const count =
@@ -92,12 +92,12 @@ export default async function AdminOrdersPage({
               className={cn(
                 "inline-flex items-center gap-2 rounded-full px-4 h-9 text-sm font-medium transition",
                 active
-                  ? "neu-pressed text-[color:var(--color-adm-700)]"
-                  : "neu-btn hover:neu-btn-hover text-[color:var(--color-charcoal)]"
+                  ? "bg-[color:var(--color-warm-white)] text-[color:var(--color-adm-700)] font-semibold shadow-[3px_3px_8px_rgba(11,30,58,0.1),-3px_-3px_8px_rgba(255,255,255,0.9)]"
+                  : "text-[color:var(--color-charcoal)] hover:text-[color:var(--color-navy-900)]"
               )}
             >
               {t.label}
-              <span className="text-xs text-[color:var(--color-stone)]">{count}</span>
+              <span className={cn("text-xs", active ? "text-[color:var(--color-adm-500)]" : "text-[color:var(--color-stone)]")}>{count}</span>
             </Link>
           );
         })}
@@ -139,8 +139,10 @@ function AdminOrderCard({
   completerName: string | null;
   employees: AssignOption[];
 }) {
+  const meta = statusMeta(o.status, !!o.assigned_to);
   return (
-    <div className="neu-card p-5 lg:p-6">
+    <div className="relative neu-card p-5 lg:p-6 pl-6 lg:pl-7 overflow-hidden transition-transform hover:-translate-y-0.5">
+      <span aria-hidden className={cn("absolute left-0 top-4 bottom-4 w-1 rounded-r-full", meta.stripe)} />
       <div className="grid gap-4 lg:grid-cols-[110px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
         {/* Ref + total */}
         <div>
@@ -204,6 +206,10 @@ function AdminOrderCard({
 
         {/* Controls */}
         <div className="flex flex-col gap-2 lg:items-end">
+          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border", meta.pill)}>
+            <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
+            {meta.label}
+          </span>
           {o.status !== "delivered" && o.status !== "cancelled" && (
             <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
           )}
@@ -212,6 +218,24 @@ function AdminOrderCard({
       </div>
     </div>
   );
+}
+
+/** Visual treatment per order status — left stripe + status pill. */
+function statusMeta(status: string, assigned: boolean): { stripe: string; pill: string; label: string } {
+  switch (status) {
+    case "paid":
+      return assigned
+        ? { stripe: "bg-gradient-to-b from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)]", pill: "bg-[color:var(--color-adm-500)]/12 text-[color:var(--color-adm-700)] border-[color:var(--color-adm-500)]/25", label: "Paid · assigned" }
+        : { stripe: "bg-gradient-to-b from-amber-400 to-amber-600", pill: "bg-amber-500/12 text-amber-700 border-amber-500/30", label: "Paid · to assign" };
+    case "in_progress":
+      return { stripe: "bg-gradient-to-b from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)]", pill: "bg-[color:var(--color-adm-500)]/12 text-[color:var(--color-adm-700)] border-[color:var(--color-adm-500)]/25", label: "In progress" };
+    case "delivered":
+      return { stripe: "bg-gradient-to-b from-[color:var(--color-navy-400)] to-[color:var(--color-navy-700)]", pill: "bg-[color:var(--color-copper-500)]/14 text-[color:var(--color-copper-700)] border-[color:var(--color-copper-500)]/30", label: "Delivered" };
+    case "cancelled":
+      return { stripe: "bg-gradient-to-b from-red-400 to-red-600", pill: "bg-red-500/10 text-red-600 border-red-500/25", label: "Cancelled" };
+    default:
+      return { stripe: "bg-gradient-to-b from-[color:var(--color-stone)] to-[color:var(--color-charcoal)]", pill: "bg-[color:var(--color-stone)]/12 text-[color:var(--color-stone)] border-[color:var(--color-stone)]/25", label: "Pending payment" };
+  }
 }
 
 function Stat({ label, value, tone = "navy" }: { label: string; value: string; tone?: "navy" | "amber" | "copper" | "adm" }) {

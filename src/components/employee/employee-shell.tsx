@@ -15,7 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { SignOutButton } from "@/components/portal/sign-out-button";
+import { ProfileMenu } from "@/components/portal/profile-menu";
 import { cn } from "@/lib/utils";
 
 const nav = [
@@ -42,14 +42,6 @@ export function EmployeeShell({ email, name, isAdmin, children }: EmployeeShellP
     .filter((h) => (h === "/employee" ? pathname === h : pathname === h || pathname.startsWith(h + "/")))
     .sort((a, b) => b.length - a.length)[0];
   const isActive = (href: string) => href === activeHref;
-
-  const initials =
-    (name || email || "U")
-      .split(/[\s@]/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || "U";
 
   const navList = (onNavigate?: () => void) => (
     <div className="space-y-1.5">
@@ -96,9 +88,13 @@ export function EmployeeShell({ email, name, isAdmin, children }: EmployeeShellP
       <aside className="hidden lg:flex w-80 flex-col bg-[color:var(--color-navy-900)] text-white relative sticky top-0 h-screen self-start">
         <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color:var(--color-copper-400)]/40 to-transparent" />
 
-        <div className="px-6 py-7 border-b border-white/[0.08]">
-          <Link href="/employee" aria-label="Employee home" className="inline-block transition-opacity hover:opacity-90">
-            <Logo tone="white" variant="lockup" className="h-12 w-auto" />
+        <div className="px-5 py-6 border-b border-white/[0.08]">
+          <Link
+            href="/employee"
+            aria-label="Employee home"
+            className="inline-flex items-center rounded-2xl border border-white/[0.12] bg-white/[0.05] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_28px_-16px_rgba(0,0,0,0.65)] transition-colors hover:bg-white/[0.08]"
+          >
+            <Logo tone="white" variant="lockup" className="h-11 w-auto" />
           </Link>
           <span className="mt-3 inline-flex items-center gap-1.5 rounded-full chip-emp-dark px-2.5 py-1 text-[10px] font-semibold tracking-[0.18em] uppercase">
             Fulfillment
@@ -125,16 +121,15 @@ export function EmployeeShell({ email, name, isAdmin, children }: EmployeeShellP
         </nav>
 
         <div className="px-3 py-3 border-t border-white/[0.08]">
-          <div className="flex items-center gap-3 px-2 py-2 rounded-lg">
-            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[color:var(--color-emp-300)] to-[color:var(--color-emp-700)] flex items-center justify-center text-[12px] font-semibold text-white tracking-tight flex-shrink-0">
-              {initials}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-[13px] text-white font-medium truncate">{name || "Employee"}</div>
-              <div className="text-[11px] text-white/45 truncate">{email}</div>
-            </div>
-            <SignOutButton compact />
-          </div>
+          <ProfileMenu
+            email={email}
+            name={name}
+            role="employee"
+            accent="emp"
+            trigger="row"
+            openDir="up"
+            profileHref="/employee/profile"
+          />
         </div>
       </aside>
 
@@ -171,16 +166,15 @@ export function EmployeeShell({ email, name, isAdmin, children }: EmployeeShellP
             </div>
             <nav className="flex-1 px-3 py-5 overflow-y-auto">{navList(() => setDrawer(false))}</nav>
             <div className="px-3 py-3 border-t border-white/[0.08]">
-              <div className="flex items-center gap-3 px-2 py-2">
-                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[color:var(--color-emp-300)] to-[color:var(--color-emp-700)] flex items-center justify-center text-[12px] font-semibold text-white">
-                  {initials}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] text-white font-medium truncate">{name || "Employee"}</div>
-                  <div className="text-[11px] text-white/45 truncate">{email}</div>
-                </div>
-                <SignOutButton compact />
-              </div>
+              <ProfileMenu
+                email={email}
+                name={name}
+                role="employee"
+                accent="emp"
+                trigger="row"
+                openDir="up"
+                profileHref="/employee/profile"
+              />
             </div>
           </aside>
         </div>

@@ -34,6 +34,17 @@ export default async function AdminOverviewPage() {
         eyebrow="Admin · Overview"
         title={first ? `Welcome back, ${first}.` : "Operations overview"}
         description="Assign work, manage your team, and keep an eye on the whole order pipeline."
+        action={
+          <div className="neu-inset rounded-2xl px-4 py-2.5 flex items-center gap-3">
+            <span className="h-2 w-2 rounded-full bg-gradient-to-br from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)] shadow-[0_0_10px_-1px_var(--color-adm-400)]" />
+            <div>
+              <div className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[color:var(--color-stone)]">Today</div>
+              <div className="font-numeric text-sm font-semibold text-[color:var(--color-navy-900)]">
+                {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+              </div>
+            </div>
+          </div>
+        }
       />
 
       {/* KPIs */}

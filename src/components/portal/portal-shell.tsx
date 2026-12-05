@@ -15,7 +15,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { SignOutButton } from "@/components/portal/sign-out-button";
+import { ProfileMenu } from "@/components/portal/profile-menu";
 import { cn } from "@/lib/utils";
 
 const sections = [
@@ -56,14 +56,6 @@ export function PortalShell({ email, name, company, isAdmin, children }: PortalS
     .filter((h) => pathname === h || pathname.startsWith(h + "/"))
     .sort((a, b) => b.length - a.length)[0];
   const isActive = (href: string) => href === activeHref;
-
-  const initials =
-    (name || email || "U")
-      .split(/[\s@]/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || "U";
 
   return (
     <div className="min-h-screen flex bg-[color:var(--color-warm-white)]">
@@ -154,16 +146,15 @@ export function PortalShell({ email, name, company, isAdmin, children }: PortalS
 
         {/* User identity */}
         <div className="px-3 py-3 border-t border-white/[0.08]">
-          <div className="flex items-center gap-3 px-2 py-2 rounded-lg">
-            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[color:var(--color-copper-400)] to-[color:var(--color-copper-700)] flex items-center justify-center text-[12px] font-semibold text-white tracking-tight flex-shrink-0">
-              {initials}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-[13px] text-white font-medium truncate">{name || "Account"}</div>
-              <div className="text-[11px] text-white/45 truncate">{email}</div>
-            </div>
-            <SignOutButton compact />
-          </div>
+          <ProfileMenu
+            email={email}
+            name={name}
+            role="customer"
+            accent="copper"
+            trigger="row"
+            openDir="up"
+            profileHref="/portal/settings"
+          />
         </div>
       </aside>
 
@@ -246,16 +237,15 @@ export function PortalShell({ email, name, company, isAdmin, children }: PortalS
               ))}
             </nav>
             <div className="px-3 py-3 border-t border-white/[0.08]">
-              <div className="flex items-center gap-3 px-2 py-2">
-                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[color:var(--color-copper-400)] to-[color:var(--color-copper-700)] flex items-center justify-center text-[12px] font-semibold text-white">
-                  {initials}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] text-white font-medium truncate">{name || "Account"}</div>
-                  <div className="text-[11px] text-white/45 truncate">{email}</div>
-                </div>
-                <SignOutButton compact />
-              </div>
+              <ProfileMenu
+                email={email}
+                name={name}
+                role="customer"
+                accent="copper"
+                trigger="row"
+                openDir="up"
+                profileHref="/portal/settings"
+              />
             </div>
           </aside>
         </div>
