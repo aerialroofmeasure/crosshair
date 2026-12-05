@@ -156,7 +156,7 @@ function CreateEmployee() {
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-[color:var(--color-stone)]">
           {done ? (
-            <span className="inline-flex items-center gap-1.5 text-[color:var(--color-copper-700)]">
+            <span className="inline-flex items-center gap-1.5 text-[color:var(--color-adm-700)]">
               <Check className="h-4 w-4" /> {done}
             </span>
           ) : (
@@ -167,7 +167,7 @@ function CreateEmployee() {
           onClick={() => { setOpen(true); setDone(null); }}
           className="neu-btn hover:neu-btn-hover active:neu-btn-active inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium text-[color:var(--color-navy-900)]"
         >
-          <UserPlus className="h-4 w-4 text-[color:var(--color-copper-600)]" />
+          <UserPlus className="h-4 w-4 text-[color:var(--color-adm-600)]" />
           Add employee
         </button>
       </div>
@@ -227,7 +227,7 @@ function CreateEmployee() {
         <button
           onClick={submit}
           disabled={pending || !email || password.length < 8}
-          className="inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium text-white bg-[color:var(--color-copper-500)] hover:bg-[color:var(--color-copper-600)] disabled:opacity-50 disabled:pointer-events-none"
+          className="btn-adm hover:btn-adm-hover inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium disabled:opacity-50 disabled:pointer-events-none"
         >
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
           {pending ? "Creating…" : "Create employee"}
@@ -277,7 +277,7 @@ function EmployeeCard({ employee: e }: { employee: EmployeeRow }) {
     <div className={cn("neu-card p-5", !e.is_active && "opacity-75")}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[color:var(--color-copper-400)] to-[color:var(--color-copper-700)] flex items-center justify-center text-sm font-semibold text-white flex-shrink-0">
+          <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)] flex items-center justify-center text-sm font-semibold text-white flex-shrink-0">
             {(e.name || e.email).slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0">
@@ -313,7 +313,7 @@ function EmployeeCard({ employee: e }: { employee: EmployeeRow }) {
           Demote
         </RowBtn>
         {pending && <Loader2 className="h-4 w-4 animate-spin text-[color:var(--color-stone)]" />}
-        {ok && !panel && <Check className="h-4 w-4 text-[color:var(--color-copper-600)]" />}
+        {ok && !panel && <Check className="h-4 w-4 text-[color:var(--color-adm-600)]" />}
       </div>
 
       {panel === "rename" && (
@@ -400,8 +400,8 @@ function PromoteModal({
       />
       <div className="relative neu-card w-full max-w-md p-6 md:p-7 animate-fade-up">
         <div className="flex items-start gap-4">
-          <div className="h-12 w-12 flex-shrink-0 rounded-2xl bg-[color:var(--color-copper-500)]/12 flex items-center justify-center">
-            <ArrowUpCircle className="h-6 w-6 text-[color:var(--color-copper-600)]" />
+          <div className="h-12 w-12 flex-shrink-0 rounded-2xl bg-[color:var(--color-adm-500)]/12 flex items-center justify-center">
+            <ArrowUpCircle className="h-6 w-6 text-[color:var(--color-adm-600)]" />
           </div>
           <div className="min-w-0">
             <h3 id="promote-title" className="text-lg font-display text-[color:var(--color-navy-900)]">
@@ -439,7 +439,7 @@ function PromoteModal({
           <button
             onClick={onConfirm}
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium text-white bg-[color:var(--color-copper-500)] hover:bg-[color:var(--color-copper-600)] disabled:opacity-50 disabled:pointer-events-none"
+            className="btn-adm hover:btn-adm-hover inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium disabled:opacity-50 disabled:pointer-events-none"
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpCircle className="h-4 w-4" />}
             {pending ? "Promoting…" : "Promote to employee"}
@@ -453,7 +453,7 @@ function PromoteModal({
 /* ---------------- Primitives ---------------- */
 
 const inputCls =
-  "w-full h-11 px-4 rounded-lg neu-inset border-none text-[color:var(--color-navy-900)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-copper-500)]/30 transition";
+  "w-full h-11 px-4 rounded-lg neu-inset border-none text-[color:var(--color-navy-900)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-adm-500)]/30 transition";
 
 function Labeled({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
@@ -466,7 +466,7 @@ function Labeled({ label, children, className }: { label: string; children: Reac
 
 function IconBtn({ children, onClick, title }: { children: React.ReactNode; onClick: () => void; title: string }) {
   return (
-    <button type="button" onClick={onClick} title={title} className="neu-btn hover:neu-btn-hover active:neu-btn-active h-11 w-11 rounded-lg flex items-center justify-center text-[color:var(--color-copper-700)] flex-shrink-0">
+    <button type="button" onClick={onClick} title={title} className="neu-btn hover:neu-btn-hover active:neu-btn-active h-11 w-11 rounded-lg flex items-center justify-center text-[color:var(--color-adm-700)] flex-shrink-0">
       {children}
     </button>
   );
@@ -489,7 +489,7 @@ function RowBtn({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-3.5 h-9 text-xs font-medium neu-btn hover:neu-btn-hover active:neu-btn-active",
         tone === "danger" && "text-red-600",
-        tone === "ok" && "text-[color:var(--color-copper-700)]",
+        tone === "ok" && "text-[color:var(--color-adm-700)]",
         tone === "neutral" && "text-[color:var(--color-charcoal)]"
       )}
     >
@@ -541,10 +541,10 @@ function StatusDot({ active }: { active: boolean }) {
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-        active ? "bg-[color:var(--color-copper-500)]/15 text-[color:var(--color-copper-700)]" : "bg-red-50 text-red-600"
+        active ? "bg-[color:var(--color-adm-500)]/15 text-[color:var(--color-adm-700)]" : "bg-red-50 text-red-600"
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-[color:var(--color-copper-500)]" : "bg-red-500")} />
+      <span className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-[color:var(--color-adm-500)]" : "bg-red-500")} />
       {active ? "Active" : "Disabled"}
     </span>
   );
