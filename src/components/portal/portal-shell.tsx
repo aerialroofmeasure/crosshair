@@ -17,7 +17,6 @@ import {
 import { Logo } from "@/components/brand/logo";
 import { SignOutButton } from "@/components/portal/sign-out-button";
 import { cn } from "@/lib/utils";
-import { isAdminEmail } from "@/lib/admin";
 
 const sections = [
   {
@@ -41,10 +40,12 @@ interface PortalShellProps {
   email: string;
   name?: string;
   company?: string;
+  /** Show the admin shortcut — true only for an admin-role user. */
+  isAdmin?: boolean;
   children: React.ReactNode;
 }
 
-export function PortalShell({ email, name, company, children }: PortalShellProps) {
+export function PortalShell({ email, name, company, isAdmin, children }: PortalShellProps) {
   const pathname = usePathname() ?? "";
   const [drawer, setDrawer] = useState(false);
 
@@ -117,8 +118,8 @@ export function PortalShell({ email, name, company, children }: PortalShellProps
             </div>
           ))}
 
-          {/* Admin shortcut — only visible to admin emails */}
-          {isAdminEmail(email) && (
+          {/* Admin shortcut — only visible to an admin-role user */}
+          {isAdmin && (
             <div className="mx-3 mt-4">
               <Link
                 href="/admin/orders"

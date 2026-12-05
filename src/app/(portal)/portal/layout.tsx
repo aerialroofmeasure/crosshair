@@ -21,7 +21,12 @@ export default async function PortalLayout({ children }: { children: React.React
   if (profile.role === "employee") redirect("/employee");
 
   return (
-    <PortalShell email={profile.email} name={profile.full_name} company={profile.company}>
+    <PortalShell
+      email={profile.email}
+      name={profile.full_name}
+      company={profile.company}
+      isAdmin={profile.role === "admin"}
+    >
       {children}
     </PortalShell>
   );

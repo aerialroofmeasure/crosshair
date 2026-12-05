@@ -1,6 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { isAdminEmail } from "@/lib/admin";
 
 export type Role = "customer" | "employee" | "admin";
 
@@ -17,8 +16,8 @@ export interface Profile {
  * Server-side: resolve the current user's profile (role, active flag, etc.).
  * Returns null when there's no session or Supabase isn't configured.
  *
- * Falls back to the email whitelist for admin role so the founder always has
- * access even before the profiles backfill runs.
+ * Role comes solely from the profiles row — admin is granted by
+ * profiles.role = 'admin' (see migration 0003), never by email.
  */
 export async function getProfile(): Promise<Profile | null> {
   try {
@@ -34,9 +33,7 @@ export async function getProfile(): Promise<Profile | null> {
       .maybeSingle();
 
     if (data) {
-      // Whitelist always wins for admin.
-      const role: Role = isAdminEmail(user.email) ? "admin" : (data.role as Role);
-      return { ...(data as Profile), role };
+      return data as Profile;
     }
 
     // No profile row yet (e.g. migration not run) — synthesize from auth.
@@ -45,7 +42,7 @@ export async function getProfile(): Promise<Profile | null> {
       email: user.email ?? "",
       full_name: (user.user_metadata?.full_name as string) ?? "",
       company: (user.user_metadata?.company as string) ?? "",
-      role: isAdminEmail(user.email) ? "admin" : "customer",
+      role: "customer",
       is_active: true,
     };
   } catch {

@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { isAdminEmail } from "@/lib/admin";
+import { assertAdmin } from "@/lib/profile";
 
 const VALID = ["pending_payment", "paid", "in_progress", "delivered", "cancelled"] as const;
 
 export async function POST(req: Request) {
+  // Verify caller is an active admin (role-based).
+  const guard = await assertAdmin();
+  if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: guard.status });
+
   let body: { id?: string; status?: string };
   try {
     body = await req.json();
@@ -17,17 +20,6 @@ export async function POST(req: Request) {
   }
   if (!(VALID as readonly string[]).includes(body.status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
-  }
-
-  // Verify caller is an admin via session
-  try {
-    const supabase = await createSupabaseServerClient();
-    const { data } = await supabase.auth.getUser();
-    if (!data.user || !isAdminEmail(data.user.email)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-  } catch {
-    return NextResponse.json({ error: "Auth error" }, { status: 401 });
   }
 
   // Update via service role so RLS doesn't get in the way
