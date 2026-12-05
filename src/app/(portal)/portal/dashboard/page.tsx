@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/portal/page-header";
+import { StatTile } from "@/components/portal/overview-cards";
 import { EmptyCard } from "@/components/portal/empty-card";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -51,32 +52,35 @@ export default async function DashboardPage() {
         title={firstName ? `Welcome back, ${firstName}.` : "Welcome back."}
         description="Place an order, check report status, or re-download past files."
         action={
-          <ButtonLink href="/portal/orders/new" size="md">
+          <ButtonLink href="/portal/orders/new" size="md" variant="secondary">
             New order
             <ArrowRight className="h-4 w-4" />
           </ButtonLink>
         }
       />
 
-      {/* Quick stats — premium card style */}
+      {/* Quick stats — shared copper-accented KPI tiles (matches admin/employee) */}
       <div className="mt-10 grid gap-4 md:grid-cols-3">
-        <StatCard
+        <StatTile
           label="Active orders"
           value={String(stats.active)}
           hint="Live reports in progress"
           icon={<FolderOpen className="h-4 w-4" />}
+          accent="copper"
         />
-        <StatCard
+        <StatTile
           label="Reports delivered"
           value={String(stats.delivered)}
           hint="Lifetime total"
           icon={<ShieldCheck className="h-4 w-4" />}
+          accent="copper"
         />
-        <StatCard
+        <StatTile
           label="Spend · last 30 days"
           value={`$${(stats.spend30Cents / 100).toFixed(0)}`}
           hint="Across all report types"
           icon={<Receipt className="h-4 w-4" />}
+          accent="copper"
         />
       </div>
 
@@ -178,35 +182,6 @@ export default async function DashboardPage() {
           </ButtonLink>
         </div>
       </div>
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  hint,
-  icon,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="group neu-card p-6 transition-transform hover:-translate-y-0.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold tracking-[0.14em] uppercase text-[color:var(--color-stone)]">
-          {label}
-        </span>
-        <span className="h-8 w-8 rounded-lg neu-inset text-[color:var(--color-copper-700)] flex items-center justify-center">
-          {icon}
-        </span>
-      </div>
-      <div className="mt-4 font-numeric font-bold text-4xl text-[color:var(--color-navy-900)] tracking-tight">
-        {value}
-      </div>
-      <div className="mt-1 text-xs text-[color:var(--color-stone)]">{hint}</div>
     </div>
   );
 }

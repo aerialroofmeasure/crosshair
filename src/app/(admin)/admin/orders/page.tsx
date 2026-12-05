@@ -248,7 +248,7 @@ function Stat({ label, value, tone = "navy" }: { label: string; value: string; t
   return (
     <div className="neu-card p-5">
       <div className="text-xs font-semibold tracking-[0.14em] uppercase text-[color:var(--color-stone)]">{label}</div>
-      <div className={`mt-2 font-numeric font-bold text-3xl tracking-tight ${toneClass}`}>{value}</div>
+      <div className={`mt-2 font-stat font-bold text-3xl tracking-tight ${toneClass}`}>{value}</div>
     </div>
   );
 }
