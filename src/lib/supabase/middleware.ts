@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/safe-next";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -43,7 +44,10 @@ export async function updateSession(request: NextRequest) {
   if (!user && protectedPrefixes.some((p) => request.nextUrl.pathname.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", request.nextUrl.pathname);
+    // Remember a *safe* destination — auth-page guesses like /admin/login
+    // resolve to the area home so we never bounce back to a 404.
+    url.search = "";
+    url.searchParams.set("next", safeNext(request.nextUrl.pathname));
     return NextResponse.redirect(url);
   }
 

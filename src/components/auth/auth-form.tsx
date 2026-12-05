@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Loader2, Eye, EyeOff, Check, ShieldCheck, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { safeNext } from "@/lib/safe-next";
 import { cn } from "@/lib/utils";
 
 type Mode = "login" | "signup" | "forgot";
@@ -33,7 +34,7 @@ const PORTAL_ACCENTS = {
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/portal/dashboard";
+  const nextPath = safeNext(searchParams.get("next"));
   const portalAccent =
     mode === "login" && nextPath.startsWith("/admin")
       ? "adm"
@@ -41,6 +42,10 @@ export function AuthForm({ mode }: AuthFormProps) {
         ? "emp"
         : null;
   const accent = portalAccent ? PORTAL_ACCENTS[portalAccent] : null;
+  // Staff (admin/employee) accounts are created from the admin console, never
+  // self-serve — so the "create an account" prompt only belongs on the plain
+  // customer sign-in.
+  const isStaffLogin = portalAccent !== null;
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -229,7 +234,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         </Button>
       </form>
 
-      <Switcher mode={mode} />
+      <Switcher mode={mode} isStaffLogin={isStaffLogin} />
     </div>
   );
 }
@@ -280,7 +285,15 @@ function PrimaryLabel({ mode }: { mode: Mode }) {
   return <>Sign in</>;
 }
 
-function Switcher({ mode }: { mode: Mode }) {
+function Switcher({ mode, isStaffLogin }: { mode: Mode; isStaffLogin?: boolean }) {
+  // Nothing to switch to on a staff sign-in — those accounts aren't self-serve.
+  if (mode === "login" && isStaffLogin) {
+    return (
+      <div className="mt-8 text-xs text-center text-[color:var(--color-stone)]">
+        Need access? Ask your administrator to set up your account.
+      </div>
+    );
+  }
   return (
     <div className="mt-8 text-sm text-center text-[color:var(--color-stone)]">
       {mode === "signup" && (
