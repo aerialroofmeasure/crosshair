@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   UserPlus,
@@ -397,67 +397,120 @@ function PromoteModal({
   onClose: () => void;
 }) {
   const name = customer.full_name?.trim();
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  // Lock body scroll, close on Escape, and focus the primary action on open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !pending) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    confirmRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [pending, onClose]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="promote-title"
+      aria-describedby="promote-desc"
     >
       <div
-        className="absolute inset-0 bg-[color:var(--color-navy-900)]/45 backdrop-blur-sm"
-        onClick={onClose}
+        className="absolute inset-0 bg-[color:var(--color-navy-900)]/55 backdrop-blur-[3px]"
+        onClick={() => { if (!pending) onClose(); }}
         aria-hidden
       />
-      <div className="relative neu-card w-full max-w-md p-6 md:p-7 animate-fade-up">
-        <div className="flex items-start gap-4">
-          <div className="h-12 w-12 flex-shrink-0 rounded-2xl bg-[color:var(--color-adm-500)]/12 flex items-center justify-center">
-            <ArrowUpCircle className="h-6 w-6 text-[color:var(--color-adm-600)]" />
-          </div>
-          <div className="min-w-0">
-            <h3 id="promote-title" className="text-lg font-display text-[color:var(--color-navy-900)]">
-              Already a customer
-            </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--color-charcoal)]">
-              {name ? (
-                <>
-                  <span className="font-medium text-[color:var(--color-navy-900)]">{name}</span>{" "}
-                  (<span className="text-[color:var(--color-stone)]">{customer.email}</span>) already has a customer account.
-                </>
-              ) : (
-                <>
-                  <span className="font-medium text-[color:var(--color-navy-900)]">{customer.email}</span> already has a customer account.
-                </>
-              )}{" "}
-              Promote them to your fulfillment team?
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-4 neu-inset rounded-xl px-4 py-3 text-xs leading-relaxed text-[color:var(--color-stone)]">
-          They keep their current login — <span className="font-medium text-[color:var(--color-charcoal)]">no new password</span> is created.
-          Any orders they placed as a customer stay with their account. You can demote them back to a customer at any time.
-        </div>
+      {/* Elevated dialog — a real drop shadow + hairline ring, no neumorphic halo
+          (neu-card's white glow blows out against the dark backdrop). */}
+      <div className="relative w-full max-w-md overflow-hidden rounded-[1.5rem] bg-[color:var(--color-warm-white)] ring-1 ring-[color:var(--color-navy-900)]/8 shadow-[0_30px_70px_-18px_rgba(11,30,58,0.55),0_10px_24px_-12px_rgba(11,30,58,0.35)] animate-fade-up">
+        {/* Accent header band */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-[color:var(--color-adm-400)] via-[color:var(--color-adm-600)] to-[color:var(--color-adm-500)]" />
 
-        <div className="mt-5 flex items-center justify-end gap-2">
-          <button
-            onClick={onClose}
-            disabled={pending}
-            className="px-4 h-11 rounded-full text-sm font-medium text-[color:var(--color-stone)] hover:text-[color:var(--color-navy-900)] disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={pending}
-            className="btn-adm hover:btn-adm-hover inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium disabled:opacity-50 disabled:pointer-events-none"
-          >
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpCircle className="h-4 w-4" />}
-            {pending ? "Promoting…" : "Promote to employee"}
-          </button>
+        <button
+          onClick={() => { if (!pending) onClose(); }}
+          disabled={pending}
+          aria-label="Close"
+          className="absolute right-3.5 top-5 p-1.5 rounded-lg text-[color:var(--color-stone)] hover:text-[color:var(--color-navy-900)] hover:bg-[color:var(--color-navy-900)]/5 transition disabled:opacity-40"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="p-6 md:p-7">
+          <div className="flex items-start gap-4">
+            <div className="h-12 w-12 flex-shrink-0 rounded-2xl bg-gradient-to-br from-[color:var(--color-adm-400)] to-[color:var(--color-adm-600)] flex items-center justify-center shadow-[0_6px_14px_-4px_rgba(123,30,54,0.5)]">
+              <ArrowUpCircle className="h-6 w-6 text-white" />
+            </div>
+            <div className="min-w-0 pr-6">
+              <h3 id="promote-title" className="text-lg font-display text-[color:var(--color-navy-900)]">
+                Already a customer
+              </h3>
+              <p id="promote-desc" className="mt-1.5 text-sm leading-relaxed text-[color:var(--color-charcoal)]">
+                {name ? (
+                  <>
+                    <span className="font-medium text-[color:var(--color-navy-900)]">{name}</span>{" "}
+                    <span className="text-[color:var(--color-stone)] break-all">({customer.email})</span> already has a customer account.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium text-[color:var(--color-navy-900)] break-all">{customer.email}</span> already has a customer account.
+                  </>
+                )}{" "}
+                Promote them to your fulfillment team?
+              </p>
+            </div>
+          </div>
+
+          {/* What-happens checklist */}
+          <ul className="mt-5 space-y-2.5 rounded-xl bg-[color:var(--color-warm-cream)] ring-1 ring-[color:var(--color-navy-900)]/6 px-4 py-3.5">
+            <PromoteNote>
+              They keep their current login — <span className="font-medium text-[color:var(--color-charcoal)]">no new password</span> is created.
+            </PromoteNote>
+            <PromoteNote>
+              Any orders they placed as a customer stay with their account.
+            </PromoteNote>
+            <PromoteNote>
+              You can demote them back to a customer at any time.
+            </PromoteNote>
+          </ul>
+
+          <div className="mt-6 flex items-center justify-end gap-2">
+            <button
+              onClick={() => { if (!pending) onClose(); }}
+              disabled={pending}
+              className="px-4 h-11 rounded-full text-sm font-medium text-[color:var(--color-stone)] hover:text-[color:var(--color-navy-900)] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              ref={confirmRef}
+              onClick={onConfirm}
+              disabled={pending}
+              className="btn-adm hover:btn-adm-hover inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-medium disabled:opacity-50 disabled:pointer-events-none"
+            >
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpCircle className="h-4 w-4" />}
+              {pending ? "Promoting…" : "Promote to employee"}
+            </button>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function PromoteNote({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2 text-xs leading-relaxed text-[color:var(--color-stone)]">
+      <Check className="h-3.5 w-3.5 mt-0.5 flex-shrink-0 text-[color:var(--color-adm-600)]" />
+      <span>{children}</span>
+    </li>
   );
 }
 
