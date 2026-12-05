@@ -210,7 +210,7 @@ function AdminOrderCard({
             <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
             {meta.label}
           </span>
-          {o.status !== "delivered" && o.status !== "cancelled" && (
+          {(o.status === "paid" || o.status === "in_progress") && (
             <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
           )}
           <StatusSelect orderId={o.id} current={o.status} />

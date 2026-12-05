@@ -1,4 +1,4 @@
-import { ArrowRight, FolderOpen, FilePlus, Clock } from "lucide-react";
+import { ArrowRight, FolderOpen, FilePlus, Clock, MapPin, Link2, ExternalLink } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/portal/page-header";
 import { EmptyCard } from "@/components/portal/empty-card";
@@ -108,6 +108,10 @@ export default async function OrdersPage() {
   );
 }
 
+function addressLine(o: OrderRow) {
+  return [o.street, o.city, o.state, o.zip].filter(Boolean).join(", ") || "—";
+}
+
 /** Left accent stripe per status — mirrors the staff order cards. */
 function stripeFor(status: OrderStatus): string {
   switch (status) {
@@ -134,14 +138,35 @@ function CustomerOrderCard({ order: o, files }: { order: OrderRow; files: Downlo
   return (
     <div className="relative neu-card p-5 pl-6 overflow-hidden transition-transform hover:-translate-y-0.5">
       <span aria-hidden className={cn("absolute left-0 top-5 bottom-5 w-1 rounded-r-full", stripeFor(o.status))} />
-      <div className="min-w-0">
-        <div className="flex items-center gap-2.5">
-          <span className="font-numeric font-semibold text-sm text-[color:var(--color-navy-900)]">{formatRef(o.order_number)}</span>
-          <StatusPill status={o.status} />
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span className="font-numeric font-semibold text-sm text-[color:var(--color-navy-900)]">{formatRef(o.order_number)}</span>
+            <StatusPill status={o.status} />
+          </div>
+          <div className="mt-2.5 text-[15px] font-medium text-[color:var(--color-navy-900)]">{o.service_name}</div>
+          <div className="mt-1 flex items-start gap-1.5 text-xs text-[color:var(--color-charcoal)]">
+            {o.location_mode === "link" ? (
+              <Link2 className="h-3.5 w-3.5 mt-0.5 text-[color:var(--color-stone)] flex-shrink-0" />
+            ) : (
+              <MapPin className="h-3.5 w-3.5 mt-0.5 text-[color:var(--color-stone)] flex-shrink-0" />
+            )}
+            <span className="min-w-0">
+              {o.location_mode === "link" ? (
+                <a href={o.maps_link ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[color:var(--color-copper-700)] hover:underline">
+                  Open map link <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : (
+                addressLine(o)
+              )}
+            </span>
+          </div>
+          <div className="mt-1 text-xs text-[color:var(--color-stone)]">
+            {formatLabelShort(o.format)} · {speedLabelShort(o.speed)}
+          </div>
         </div>
-        <div className="mt-2.5 text-[15px] font-medium text-[color:var(--color-navy-900)]">{o.service_name}</div>
-        <div className="mt-1 text-xs text-[color:var(--color-stone)]">
-          {formatLabelShort(o.format)} · {speedLabelShort(o.speed)}
+        <div className="font-numeric font-bold text-lg text-[color:var(--color-navy-900)] flex-shrink-0">
+          ${(o.total_cents / 100).toFixed(0)}
         </div>
       </div>
 
