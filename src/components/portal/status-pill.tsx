@@ -5,6 +5,7 @@ const toneStyles: Record<string, string> = {
   amber: "bg-amber-50 text-amber-700 border-amber-200",
   blue: "bg-sky-50 text-sky-700 border-sky-200",
   copper: "bg-[color:var(--color-copper-500)]/15 text-[color:var(--color-copper-700)] border-[color:var(--color-copper-500)]/30",
+  green: "bg-emerald-50 text-emerald-700 border-emerald-200",
   navy: "bg-[color:var(--color-navy-900)]/10 text-[color:var(--color-navy-900)] border-[color:var(--color-navy-900)]/15",
   red: "bg-red-50 text-red-700 border-red-200",
 };

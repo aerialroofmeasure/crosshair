@@ -85,11 +85,11 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export const STATUS_TONES: Record<OrderStatus, "amber" | "blue" | "copper" | "navy" | "red"> = {
+export const STATUS_TONES: Record<OrderStatus, "amber" | "blue" | "copper" | "green" | "navy" | "red"> = {
   pending_payment: "amber",
   paid: "blue",
   in_progress: "copper",
-  delivered: "navy",
+  delivered: "green",
   cancelled: "red",
 };
 
