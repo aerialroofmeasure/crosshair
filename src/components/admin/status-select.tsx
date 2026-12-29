@@ -24,12 +24,22 @@ export function StatusSelect({
 }) {
   const router = useRouter();
   const [value, setValue] = useState<OrderStatus>(current);
+  const [seenCurrent, setSeenCurrent] = useState<OrderStatus>(current);
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  // Keep the pill in sync with server truth after a router.refresh() (e.g. an
+  // assignment flips the order to "In progress"). React's recommended way to
+  // reset derived state when a prop changes is to adjust it during render —
+  // doing this in an effect trips react-hooks/set-state-in-effect and cascades.
+  if (current !== seenCurrent) {
+    setSeenCurrent(current);
+    setValue(current);
+  }
 
   async function save(next: OrderStatus) {
     setValue(next);

@@ -55,12 +55,12 @@ export function lengthLegend(d: ReportData) {
   const s = d.structures;
   return [
     { key: "Ridges", ft: sumMetric(s, "ridges"), color: "rg" as const },
-    { key: "Hips", ft: sumMetric(s, "hips"), color: "rg" as const },
+    { key: "Hips", ft: sumMetric(s, "hips"), color: "hp" as const },
     { key: "Valleys", ft: sumMetric(s, "valleys"), color: "vl" as const },
     { key: "Rakes", ft: sumMetric(s, "rakes"), color: "rk" as const },
     { key: "Eaves", ft: sumMetric(s, "eaves"), color: "e" as const },
-    { key: "Apron flash", ft: sumMetric(s, "apronFlashing"), color: "fl" as const },
-    { key: "Step flash", ft: sumMetric(s, "stepFlashing"), color: "fl" as const },
+    { key: "Apron flash", ft: sumMetric(s, "apronFlashing"), color: "ap" as const },
+    { key: "Step flash", ft: sumMetric(s, "stepFlashing"), color: "st" as const },
     { key: "Parapet", ft: sumMetric(s, "parapet"), color: "pp" as const },
   ];
 }

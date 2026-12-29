@@ -11,6 +11,10 @@ export const REPORT_CSS = String.raw`
   --ink:#1b2838;
   display:flex; flex-direction:column; gap:22px; color:var(--ink);
   font-family:var(--font-sans, "Inter", system-ui, sans-serif);
+  /* Force the navy bars, section bands, table headers and cream boxes to
+     render when "Save as PDF" / print — otherwise Chrome drops background
+     fills and the header "blends" into white. Inherited by all children. */
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
 }
 .report-root *{box-sizing:border-box}
 .report-page{
@@ -22,8 +26,8 @@ export const REPORT_CSS = String.raw`
 
 /* ---- brand header ---- */
 .rhd{display:flex;justify-content:space-between;align-items:center;padding:3.8cqw 5cqw 2.8cqw;gap:3cqw}
-.rlogo{width:40cqw;flex:none}
-.rlogo.lg{width:50cqw}
+.rlogo{width:36cqw;flex:none}
+.rlogo.lg{width:36cqw}
 .rlogo svg{display:block}
 .rhmeta{text-align:right;font:400 1.75cqw/1.5 var(--font-sans);color:#5a6b7e}
 .rhmeta .t{font:700 2.1cqw/1.2 var(--font-sans);color:var(--navy);letter-spacing:.02em}

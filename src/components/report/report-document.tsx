@@ -6,8 +6,10 @@ import {
   METRICS, fmt, sumMetric, totalAreaSqFt, totalSquares, wasteRows, lengthLegend, structuresNote,
 } from "@/lib/report/compute";
 
+// Must stay in step with EDGE in roof-plan.tsx — one distinct hue per line type.
 const LEGEND_COLORS: Record<string, string> = {
-  e: "#1b1b1b", rg: "#c0392b", vl: "#2563eb", rk: "#1e8449", fl: "#e07b1a", pp: "#8a94a0",
+  rg: "#E03131", hp: "#7048E8", vl: "#1971C2", rk: "#2F9E44",
+  e: "#343A40", ap: "#E8590C", st: "#0C8599", pp: "#8B5E34",
 };
 
 function Seal() {
@@ -36,7 +38,7 @@ function Photo({ url, label, ratio }: { url?: string; label: string; ratio: stri
 function Header({ data, meta }: { data: ReportData; meta: string }) {
   return (
     <div className="rhd">
-      <div className="rlogo"><Logo variant="lockup" tone="navy" noTagline className="w-full! h-auto!" /></div>
+      <div className="rlogo"><Logo variant="lockup" tone="navy" className="w-full! h-auto!" /></div>
       <div className="rhmeta"><div className="t">{meta}</div>{data.meta.orderRef}</div>
     </div>
   );

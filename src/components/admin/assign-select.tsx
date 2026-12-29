@@ -25,12 +25,21 @@ export function AssignSelect({
 }) {
   const router = useRouter();
   const [value, setValue] = useState<string>(current ?? "");
+  const [seenCurrent, setSeenCurrent] = useState<string | null>(current);
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  // Stay in sync with server truth after a refresh (e.g. an admin unassigns and
+  // the order drops back to the pool, or another admin reassigns it). Adjust
+  // during render rather than in an effect (lint-clean, no cascading renders).
+  if (current !== seenCurrent) {
+    setSeenCurrent(current);
+    setValue(current ?? "");
+  }
 
   function save(choice: string) {
     const next = choice === UNASSIGN ? "" : choice;

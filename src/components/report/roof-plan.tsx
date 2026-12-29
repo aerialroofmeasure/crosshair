@@ -13,17 +13,23 @@ import type { RoofGeometry } from "@/lib/report/types";
 
 export type PlanMode = "length" | "area" | "pitch";
 
+// Distinct hue per line type so no two can be confused on the diagram.
+// Ridge=red, Hip=violet, Valley=blue, Rake=green, Eave=charcoal,
+// Apron=orange, Step=teal, Parapet=brown.
 const EDGE = {
-  ridge: "#c0392b", valley: "#2563eb", rake: "#1e8449", eave: "#1b1b1b", flash: "#e07b1a", wall: "#8a94a0", plain: "#1b1b1b",
+  ridge: "#E03131", hip: "#7048E8", valley: "#1971C2", rake: "#2F9E44",
+  eave: "#343A40", apron: "#E8590C", step: "#0C8599", wall: "#8B5E34", plain: "#1b1b1b",
 };
 
 function edgeColor(type: string, colored: boolean): string {
   if (!colored) return "#2b3440";
   switch (type) {
-    case "RIDGE": case "HIP": return EDGE.ridge;
+    case "RIDGE": return EDGE.ridge;
+    case "HIP": return EDGE.hip;
     case "VALLEY": return EDGE.valley;
     case "GABLE": return EDGE.rake;
-    case "STEP": case "APRON": return EDGE.flash;
+    case "APRON": return EDGE.apron;
+    case "STEP": return EDGE.step;
     case "WALL": return EDGE.wall;
     default: return EDGE.eave;
   }
@@ -125,7 +131,7 @@ function RealPlan({ geometry, mode }: { geometry: RoofGeometry; mode: PlanMode }
 function SchematicPlan({ mode }: { mode: PlanMode }) {
   const colored = mode === "length";
   const E = "#1b1b1b";
-  const RG = colored ? EDGE.ridge : E, VL = colored ? EDGE.valley : E, RK = colored ? EDGE.rake : E, FL = colored ? EDGE.flash : E;
+  const RG = colored ? EDGE.ridge : E, VL = colored ? EDGE.valley : E, RK = colored ? EDGE.rake : E, FL = colored ? EDGE.apron : E;
   return (
     <svg className="rplan" viewBox="0 0 600 470" xmlns="http://www.w3.org/2000/svg">
       <Watermark x={586} h={470} />
