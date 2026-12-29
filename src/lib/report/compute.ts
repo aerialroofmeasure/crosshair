@@ -7,6 +7,7 @@ export const METRICS: { key: keyof Structure; label: string; decimals?: number }
   { key: "hips", label: "Hips (ft)" },
   { key: "rakes", label: "Rakes (ft)" },
   { key: "eaves", label: "Eaves (ft)" },
+  { key: "gutters", label: "Gutters (ft)" },
   { key: "valleys", label: "Valleys (ft)" },
   { key: "stepFlashing", label: "Step Flashing (ft)" },
   { key: "apronFlashing", label: "Apron Flashing (ft)" },
@@ -17,7 +18,7 @@ export const METRICS: { key: keyof Structure; label: string; decimals?: number }
 ];
 
 const NUMERIC_KEYS: (keyof Structure)[] = [
-  "areaSqFt", "ridges", "hips", "rakes", "eaves", "valleys",
+  "areaSqFt", "ridges", "hips", "rakes", "eaves", "gutters", "valleys",
   "stepFlashing", "apronFlashing", "parapet", "chimneys", "skylights", "solar",
 ];
 

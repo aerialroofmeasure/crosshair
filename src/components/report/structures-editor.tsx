@@ -124,11 +124,11 @@ export function StructuresEditor({
                 {METRICS.map((m) => {
                   const k = `m:${i}:${m.key}`;
                   return (
-                    <div key={m.key}>
+                    <div key={m.key} className="flex flex-col">
                       <span className={microLabel}>{m.label}</span>
                       <input
                         type="number" step="any" inputMode="decimal" placeholder="0"
-                        className={inputCls}
+                        className={`${inputCls} mt-auto`}
                         disabled={!canEdit}
                         value={numVal(k, Number(s[m.key]) || 0)}
                         onChange={(e) => { setRawKey(k, e.target.value); patchMetric(i, m.key, e.target.value); }}

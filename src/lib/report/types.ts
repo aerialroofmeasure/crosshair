@@ -19,6 +19,9 @@ export interface Structure {
   hips: number;
   rakes: number;
   eaves: number;
+  /** Gutter runs with no fascia (AppliCad "GUTTER-ONLY") — tracked separately so
+   *  they never inflate the eave total. */
+  gutters: number;
   valleys: number;
   stepFlashing: number;
   apronFlashing: number;

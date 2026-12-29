@@ -26,8 +26,8 @@ export function sampleReportData(): ReportData {
       reportType: "Residential Roof",
     },
     structures: [
-      { name: "Main Building", areaSqFt: 2787, ridges: 72, hips: 25, rakes: 198, eaves: 170, valleys: 84, stepFlashing: 95, apronFlashing: 80, parapet: 0, chimneys: 1, skylights: 0, solar: 0 },
-      { name: "Building 1",    areaSqFt: 400,  ridges: 15, hips: 0,  rakes: 37,  eaves: 35,  valleys: 0,  stepFlashing: 18, apronFlashing: 18, parapet: 0, chimneys: 0, skylights: 0, solar: 0 },
+      { name: "Main Building", areaSqFt: 2787, ridges: 72, hips: 25, rakes: 198, eaves: 170, gutters: 24, valleys: 84, stepFlashing: 95, apronFlashing: 80, parapet: 0, chimneys: 1, skylights: 0, solar: 0 },
+      { name: "Building 1",    areaSqFt: 400,  ridges: 15, hips: 0,  rakes: 37,  eaves: 35,  gutters: 0,  valleys: 0,  stepFlashing: 18, apronFlashing: 18, parapet: 0, chimneys: 0, skylights: 0, solar: 0 },
     ],
     pitches: [
       { pitch: "3:12", areaSqFt: 128 },

@@ -26,14 +26,14 @@ const LINE_TYPE_TO_METRIC: Record<string, MetricKey> = {
   VALLEY: "valleys",
   GABLE: "rakes",
   FASCIA: "eaves",
-  "GUTTER-ONLY": "eaves",
+  "GUTTER-ONLY": "gutters",
   STEP: "stepFlashing",
   APRON: "apronFlashing",
   WALL: "parapet",
 };
 
 const EMPTY_METRICS = (): Omit<Structure, "name"> => ({
-  areaSqFt: 0, ridges: 0, hips: 0, rakes: 0, eaves: 0, valleys: 0,
+  areaSqFt: 0, ridges: 0, hips: 0, rakes: 0, eaves: 0, gutters: 0, valleys: 0,
   stepFlashing: 0, apronFlashing: 0, parapet: 0, chimneys: 0, skylights: 0, solar: 0,
 });
 
@@ -251,7 +251,8 @@ const FALLBACK_FIELDS: { key: MetricKey; names: string[] }[] = [
   { key: "areaSqFt", names: ["total area", "roof area", "plan area"] },
   { key: "ridges", names: ["ridge"] }, { key: "hips", names: ["hip"] },
   { key: "valleys", names: ["valley"] }, { key: "rakes", names: ["rake", "gable"] },
-  { key: "eaves", names: ["eave", "fascia", "gutter"] },
+  { key: "eaves", names: ["eave", "fascia"] },
+  { key: "gutters", names: ["gutter"] },
   { key: "stepFlashing", names: ["step flashing", "step flash"] },
   { key: "apronFlashing", names: ["apron"] },
 ];
