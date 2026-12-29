@@ -143,6 +143,11 @@ function AdminOrderCard({
   // Orders that are paid or in progress also get an assignment control, so the
   // controls column then holds two items instead of just the status pill.
   const hasAssign = o.status === "paid" || o.status === "in_progress";
+  // In-progress gets a "Generate report" link; delivered gets "View report".
+  const hasReportLink = o.status === "in_progress" || o.status === "delivered";
+  // With any second control, stack the controls at the top-right (aligned with the
+  // card's content rows). Only a lone status pill is centered + stretched.
+  const stacked = hasAssign || hasReportLink;
   return (
     <div className="relative neu-card p-5 lg:p-6 pl-6 lg:pl-7 overflow-hidden transition-transform hover:-translate-y-0.5">
       <span aria-hidden className={cn("absolute left-0 top-4 bottom-4 w-1 rounded-r-full", meta.stripe)} />
@@ -209,14 +214,15 @@ function AdminOrderCard({
 
         {/* Controls — the status pill doubles as the update dropdown. When it's
             the only control, it sits centered in the column; once an Assign
-            control joins it, the pair stacks at the top-right. */}
+            control or a report link joins it, they stack at the top-right,
+            aligned with the card's content rows. */}
         <div
           className={cn(
             "flex flex-col gap-2 lg:items-end",
-            hasAssign ? "lg:self-start" : "lg:justify-center lg:self-stretch"
+            stacked ? "lg:self-start" : "lg:justify-center lg:self-stretch"
           )}
         >
-          <StatusSelect orderId={o.id} current={o.status} size={hasAssign ? "sm" : "lg"} />
+          <StatusSelect orderId={o.id} current={o.status} size={stacked ? "sm" : "lg"} />
           {hasAssign && (
             <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
           )}
