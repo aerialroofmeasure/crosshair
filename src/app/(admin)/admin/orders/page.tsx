@@ -214,28 +214,31 @@ function AdminOrderCard({
 
         {/* Controls — the status pill doubles as the update dropdown. When it's
             the only control, it sits centered in the column; once an Assign
-            control or a report link joins it, they stack at the top of the
-            column, left-aligned with each other. */}
+            control or a report link joins it, they stack. The group hugs the
+            card's right edge, while the pill and the report link left-align
+            with each other inside it. */}
         <div
           className={cn(
-            "flex flex-col gap-2 lg:items-start",
+            "flex flex-col lg:items-end",
             stacked ? "lg:self-start" : "lg:justify-center lg:self-stretch"
           )}
         >
-          <StatusSelect orderId={o.id} current={o.status} size={stacked ? "sm" : "lg"} />
-          {hasAssign && (
-            <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
-          )}
-          {o.status === "in_progress" && (
-            <Link href={`/employee/orders/${o.id}/report`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--color-copper-700)] hover:text-[color:var(--color-copper-800)]">
-              <FileText className="h-3.5 w-3.5" /> Generate report
-            </Link>
-          )}
-          {o.status === "delivered" && (
-            <a href={`/reports/${o.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--color-copper-700)] hover:text-[color:var(--color-copper-800)]">
-              <FileText className="h-3.5 w-3.5" /> View report
-            </a>
-          )}
+          <div className="flex flex-col items-start gap-2">
+            <StatusSelect orderId={o.id} current={o.status} size={stacked ? "sm" : "lg"} />
+            {hasAssign && (
+              <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
+            )}
+            {o.status === "in_progress" && (
+              <Link href={`/employee/orders/${o.id}/report`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--color-copper-700)] hover:text-[color:var(--color-copper-800)]">
+                <FileText className="h-3.5 w-3.5" /> Generate report
+              </Link>
+            )}
+            {o.status === "delivered" && (
+              <a href={`/reports/${o.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--color-copper-700)] hover:text-[color:var(--color-copper-800)]">
+                <FileText className="h-3.5 w-3.5" /> View report
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </div>
