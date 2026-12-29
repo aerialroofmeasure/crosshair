@@ -11,6 +11,44 @@ export interface BuilderVersion { id: string; version: number; is_current: boole
 function readText(f: File): Promise<string> { return new Promise((r) => { const x = new FileReader(); x.onload = () => r(String(x.result || "")); x.onerror = () => r(""); x.readAsText(f); }); }
 function readDataUrl(f: File): Promise<string> { return new Promise((r) => { const x = new FileReader(); x.onload = () => r(String(x.result || "")); x.onerror = () => r(""); x.readAsDataURL(f); }); }
 
+// Photos come straight off a phone/drone and can be 3–8 MB each. Six of them blow
+// past the serverless request-body limit, so the upload fails at the network layer
+// ("Failed to fetch") before any JSON error can come back. Downscale + re-encode in
+// the browser so every photo lands well under ~600 KB — plenty for a print report —
+// which keeps the whole save payload comfortably under the limit.
+const PHOTO_MAX_EDGE = 2200;
+const PHOTO_TARGET_BYTES = 600 * 1024;
+function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", quality));
+}
+async function compressImage(file: File): Promise<File> {
+  if (typeof document === "undefined" || typeof createImageBitmap === "undefined") return file;
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    let bitmap: ImageBitmap;
+    try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch { bitmap = await createImageBitmap(file); }
+    const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { bitmap.close?.(); return file; }
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    bitmap.close?.();
+    let out: Blob | null = null;
+    for (const q of [0.85, 0.78, 0.7, 0.62, 0.55]) {
+      out = await canvasToJpeg(canvas, q);
+      if (out && out.size <= PHOTO_TARGET_BYTES) break;
+    }
+    if (!out || out.size >= file.size) return file; // never upsize
+    return new File([out], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
 const SOURCE_TONE: Record<ParseResult["source"], string> = { parsed: "bg-success-500", partial: "bg-copper-500", sample: "bg-stone" };
 const SOURCE_LABEL: Record<ParseResult["source"], string> = { parsed: "Parsed from file", partial: "Partially parsed", sample: "No file yet" };
 
@@ -123,8 +161,9 @@ export function OrderReportBuilder({
 
   async function onPhoto(slot: PhotoSlot, file: File | undefined) {
     if (!file) return;
-    const url = await readDataUrl(file);
-    setNewPhotos((p) => ({ ...p, [slot]: file }));
+    const compressed = await compressImage(file);
+    const url = await readDataUrl(compressed);
+    setNewPhotos((p) => ({ ...p, [slot]: compressed }));
     setNewPhotoPreview((p) => ({ ...p, [slot]: url }));
   }
 
@@ -137,11 +176,23 @@ export function OrderReportBuilder({
         fd.append("reportData", JSON.stringify({ ...data, photos: {} }));
         if (newSource) fd.append("source", newSource);
         else if (hasSourceOnFile) fd.append("keepSource", "1");
+        let uploadBytes = newSource?.size ?? 0;
         for (const { slot } of PHOTO_SLOTS) {
-          if (newPhotos[slot]) fd.append(`photo_${slot}`, newPhotos[slot]!);
+          if (newPhotos[slot]) { fd.append(`photo_${slot}`, newPhotos[slot]!); uploadBytes += newPhotos[slot]!.size; }
           else if (data.photos[slot]) fd.append(`keepPhoto_${slot}`, "1");
         }
-        const res = await fetch("/api/reports/generate", { method: "POST", body: fd });
+        // The upload goes through a serverless function with a ~4.5 MB request-body
+        // ceiling; past that it fails at the network layer. Photos are compressed on
+        // selection so this is a safety net, with a message the operator can act on.
+        if (uploadBytes > 4 * 1024 * 1024) {
+          throw new Error("These files are too large to upload together (over ~4 MB). Re-add the photos — they'll be compressed — or use fewer at a time.");
+        }
+        let res: Response;
+        try {
+          res = await fetch("/api/reports/generate", { method: "POST", body: fd });
+        } catch {
+          throw new Error("Upload failed — this usually means the files are too large. Re-add the photos (they'll be compressed) and try again.");
+        }
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || "Couldn't save the report.");
         setNewPhotos({}); setNewPhotoPreview({}); setNewSource(null);
