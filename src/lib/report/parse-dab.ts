@@ -1,5 +1,6 @@
 import type { GeoFace, GeoLine, GeoPoint, ParseResult, ReportData, RoofGeometry, Structure } from "./types";
 import { sampleReportData, DEFAULT_WASTE_PCTS } from "./sample";
+import { sortPitchesAsc } from "./compute";
 
 /**
  * Parser for an AppliCad Roof Wizard export.
@@ -85,7 +86,7 @@ function parseXml(text: string): ParseResult {
     return { data: sampleReportData(), source: "sample", warnings };
   }
 
-  // Cluster faces into structures by shared edge (union-find).
+  // Cluster faces into structures by shared edge (union-find over shared line ids).
   const parent = rawFaces.map((_, i) => i);
   const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
   const union = (a: number, b: number) => { parent[find(a)] = find(b); };
@@ -100,8 +101,63 @@ function parseXml(text: string): ParseResult {
     list.push(i);
   });
 
-  // Build a structure per component, largest first.
-  const comps = [...compMap.values()].map((faceIdxs) => {
+  // The points that bound a face (its lines' endpoints), and a cluster's x/y
+  // footprint + z height-band, used to re-join over-split sections below.
+  const facePoints = (fi: number): GeoPoint[] => {
+    const set = new Set<string>();
+    rawFaces[fi].lineIds.forEach((l) => { const ln = lineById.get(l); if (ln) { set.add(ln.a); set.add(ln.b); } });
+    return [...set].map((id) => points[id]).filter(Boolean);
+  };
+  type Box = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
+  const boxOf = (faceIdxs: number[]): Box => {
+    const b: Box = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity };
+    for (const fi of faceIdxs) for (const p of facePoints(fi)) {
+      b.minX = Math.min(b.minX, p.x); b.maxX = Math.max(b.maxX, p.x);
+      b.minY = Math.min(b.minY, p.y); b.maxY = Math.max(b.maxY, p.y);
+      b.minZ = Math.min(b.minZ, p.z); b.maxZ = Math.max(b.maxZ, p.z);
+    }
+    return b;
+  };
+  const areaOf = (faceIdxs: number[]) => faceIdxs.reduce((a, fi) => a + rawFaces[fi].area, 0);
+
+  // AppliCad models abutting roof sections (porch roofs, crickets, apron/step
+  // transitions) as edge-disconnected faces, so pure edge clustering over-splits
+  // one building into several. Fold a small section back into Main when it is at
+  // the same height (z bands overlap — which leaves phantom artifact geometry at
+  // an impossible z out, for manual Exclude) AND its footprint touches or nearly
+  // touches Main. A substantial or clearly-separated cluster stays its own building.
+  let clusters = [...compMap.values()].sort((a, b) => areaOf(b) - areaOf(a));
+  let mergedCount = 0;
+  if (clusters.length > 1) {
+    const GAP = 5;               // ft — footprint must touch / nearly touch Main
+    const MAX_MERGE_AREA = 250;  // sq ft — only small attached sections, never a building
+    const main = clusters[0];
+    const mainBox = boxOf(main);
+    const gap1d = (aMin: number, aMax: number, bMin: number, bMax: number) =>
+      aMax < bMin ? bMin - aMax : bMax < aMin ? aMin - bMax : 0;
+    const zOverlaps = (b: Box) => b.minZ <= mainBox.maxZ && b.maxZ >= mainBox.minZ;
+    const footprintGap = (b: Box) => Math.max(
+      gap1d(b.minX, b.maxX, mainBox.minX, mainBox.maxX),
+      gap1d(b.minY, b.maxY, mainBox.minY, mainBox.maxY),
+    );
+    const kept: number[][] = [];
+    for (let i = 1; i < clusters.length; i++) {
+      const c = clusters[i];
+      const cb = boxOf(c);
+      if (areaOf(c) < MAX_MERGE_AREA && zOverlaps(cb) && footprintGap(cb) <= GAP) {
+        main.push(...c); // fold these faces into Main
+        mergedCount++;
+      } else {
+        kept.push(c);
+      }
+    }
+    clusters = [main, ...kept];
+  }
+
+  // Build a structure per cluster, largest first. Metrics rounded to 2 dp so the
+  // editable values in the builder read cleanly.
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const comps = clusters.map((faceIdxs) => {
     const m = EMPTY_METRICS();
     const lineIds = new Set<string>();
     for (const fi of faceIdxs) {
@@ -114,11 +170,12 @@ function parseXml(text: string): ParseResult {
       const key = LINE_TYPE_TO_METRIC[ln.type];
       if (key) (m[key] as number) += ln.length;
     }
+    for (const k of Object.keys(m) as (keyof typeof m)[]) m[k] = r2(m[k]);
     return { faceIdxs, metrics: m };
   }).sort((a, b) => b.metrics.areaSqFt - a.metrics.areaSqFt);
 
-  // Name: largest = Main, then Bldg 1, Bldg 2 …
-  const structures: Structure[] = comps.map((c, i) => ({ name: i === 0 ? "Main" : `Bldg ${i}`, ...c.metrics }));
+  // Name: largest = Main Building, then Building 1, Building 2 …
+  const structures: Structure[] = comps.map((c, i) => ({ name: i === 0 ? "Main Building" : `Building ${i}`, ...c.metrics }));
 
   // Map every face/line to its structure index for the diagram.
   const faceToStruct = new Map<string, number>();
@@ -126,11 +183,12 @@ function parseXml(text: string): ParseResult {
   const lineToStruct = new Map<string, number>();
   comps.forEach((c, si) => c.faceIdxs.forEach((fi) => rawFaces[fi].lineIds.forEach((l) => { if (!lineToStruct.has(l)) lineToStruct.set(l, si); })));
 
-  // Pitches (global), grouped by label, largest area first.
+  // Pitches (global), grouped by label, ordered by ascending slope for the table;
+  // the predominant pitch is the one covering the most area.
   const pitchMap = new Map<string, number>();
   for (const f of rawFaces) pitchMap.set(f.pitch, (pitchMap.get(f.pitch) ?? 0) + f.area);
-  const pitches = [...pitchMap.entries()].map(([pitch, areaSqFt]) => ({ pitch, areaSqFt })).sort((a, b) => b.areaSqFt - a.areaSqFt);
-  const predominantPitch = pitches[0]?.pitch ?? "—";
+  const pitches = sortPitchesAsc([...pitchMap.entries()].map(([pitch, areaSqFt]) => ({ pitch, areaSqFt: r2(areaSqFt) })));
+  const predominantPitch = [...pitchMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
 
   // Geometry for the plan diagram.
   const geoFaces: GeoFace[] = rawFaces.map((f) => {
@@ -174,7 +232,8 @@ function parseXml(text: string): ParseResult {
 
   const names = structures.map((s) => s.name).join(", ");
   warnings.push(`Parsed ${rawFaces.length} facets, ${rawLines.length} edges → ${structures.length} structure(s): ${names}.`);
-  if (structures.length > 2) warnings.push("More than 2 structures detected (small attached roofs like porches cluster separately). Rename them below as needed.");
+  if (mergedCount > 0) warnings.push(`Folded ${mergedCount} small attached section(s) into Main. If any should stand alone, re-upload; or edit values / Merge / Exclude below.`);
+  if (structures.length > 1) warnings.push("Multiple structures detected — rename, Merge into Main, or Exclude an artifact cluster below. All values are editable.");
   warnings.push("Fill in client, order ref and claim number — the XML doesn't carry those.");
   return { data, source: "parsed", warnings };
 }
@@ -208,7 +267,7 @@ function parseFallback(text: string): ParseResult {
     return { data: base, source: "sample", warnings: ["Couldn't recognise this file — showing sample data. Upload the AppliCad .xml export."] };
   }
   const main = base.structures[0];
-  const structure: Structure = { ...main, name: "Main", ...found };
+  const structure: Structure = { ...main, name: "Main Building", ...found };
   return {
     data: { ...base, structures: [structure], photos: {} },
     source: "partial",

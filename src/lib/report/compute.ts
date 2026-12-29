@@ -73,3 +73,25 @@ export function structuresNote(d: ReportData): string {
     .map((s) => s.name)
     .join(", ")}).`;
 }
+
+/** Report-type label from the ordered service name (e.g. "Residential Roof",
+ *  "Commercial Roof", "Multifamily"). A trailing "Report" is dropped so it never
+ *  reads twice next to the cover's "Measurement Report" title. */
+export function reportTypeLabel(serviceName?: string | null): string {
+  return (serviceName || "").replace(/\s*report\s*$/i, "").trim();
+}
+
+/** Numeric slope of a pitch label ("3:12" → 3, "flat" → 0). Unknown → Infinity. */
+export function pitchSlope(label: string): number {
+  if (!label) return Infinity;
+  if (/^flat$/i.test(label)) return 0;
+  const m = label.match(/^(\d+(?:\.\d+)?)\s*:\s*12$/);
+  if (m) return Number(m[1]);
+  const n = Number(label);
+  return Number.isFinite(n) ? n : Infinity;
+}
+
+/** Pitch rows ordered by ascending slope (flat / lowest pitch first). */
+export function sortPitchesAsc<T extends { pitch: string }>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => pitchSlope(a.pitch) - pitchSlope(b.pitch));
+}

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ReportDocument } from "@/components/report/report-document";
+import { StructuresEditor } from "@/components/report/structures-editor";
 import { buildPrintableHtml } from "@/lib/report/report-styles";
 import { parseDab } from "@/lib/report/parse-dab";
 import { sampleReportData } from "@/lib/report/sample";
@@ -36,18 +37,19 @@ export function ReportTester() {
     setData((d) => ({ ...d, meta: { ...d.meta, [key]: value } }));
   }
 
-  function patchStructureName(index: number, name: string) {
-    setData((d) => ({ ...d, structures: d.structures.map((s, i) => (i === index ? { ...s, name } : s)) }));
-  }
-
   async function onDab(file: File | undefined) {
     if (!file) return;
     setDabName(file.name);
+    if (/\.dab$/i.test(file.name)) {
+      setWarnings(["AppliCad's .dab is a binary database we can't read directly. In Roof Wizard, open this job and choose File → Export → XML, then upload that .xml here."]);
+      return;
+    }
     const text = await readText(file);
     const result = parseDab(text);
     setSource(result.source);
     setWarnings(result.warnings);
-    setData((d) => ({ ...result.data, photos: d.photos })); // keep uploaded photos
+    // keep uploaded photos + the chosen report type (the export never carries it)
+    setData((d) => ({ ...result.data, photos: d.photos, meta: { ...result.data.meta, reportType: d.meta.reportType } }));
   }
 
   async function onPhoto(slot: PhotoSlot, file: File | undefined) {
@@ -112,7 +114,7 @@ export function ReportTester() {
 
           <div className="mt-4">
             <span className={label}>dab / xml export</span>
-            <input type="file" accept=".dab,.xml,.txt,text/xml,application/xml"
+            <input type="file" accept=".xml,.txt,text/xml,application/xml"
               onChange={(e) => onDab(e.target.files?.[0])}
               className="block w-full text-sm text-charcoal file:mr-3 file:rounded-lg file:border-0 file:bg-navy-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-navy-700" />
             {dabName ? <p className="mt-1 text-xs text-stone">{dabName}</p> : null}
@@ -150,6 +152,7 @@ export function ReportTester() {
           <h2 className="font-serif text-lg text-navy-900">Report details</h2>
           <div className="mt-3 grid gap-3">
             <div><span className={label}>Client</span><input className={input} value={data.meta.client} onChange={(e) => patchMeta("client", e.target.value)} /></div>
+            <div><span className={label}>Report type <span className="font-normal normal-case text-stone">(from the order&apos;s service — shows on every page)</span></span><input className={input} placeholder="e.g. Residential Roof" value={data.meta.reportType ?? ""} onChange={(e) => patchMeta("reportType", e.target.value)} /></div>
             <div><span className={label}>Property address</span><input className={input} value={data.meta.propertyAddress} onChange={(e) => patchMeta("propertyAddress", e.target.value)} /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><span className={label}>Order ref</span><input className={input} value={data.meta.orderRef} onChange={(e) => patchMeta("orderRef", e.target.value)} /></div>
@@ -159,20 +162,7 @@ export function ReportTester() {
           </div>
         </div>
 
-        {data.structures.length > 1 && (
-          <div className="rounded-2xl border border-border-soft bg-white p-5">
-            <h2 className="font-serif text-lg text-navy-900">Detected structures</h2>
-            <p className="mt-1 text-xs text-stone">Clustered from the export by shared edges. Rename as needed — these become the Summary columns.</p>
-            <div className="mt-3 grid gap-2">
-              {data.structures.map((s, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <input className={`${input} flex-1`} value={s.name} onChange={(e) => patchStructureName(i, e.target.value)} />
-                  <span className="whitespace-nowrap text-xs text-stone">{Math.round(s.areaSqFt).toLocaleString()} sq ft</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <StructuresEditor data={data} setData={setData} />
 
         <div className="flex flex-col gap-2">
           <button onClick={printReport} className="rounded-xl bg-copper-500 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-copper-600">

@@ -31,6 +31,8 @@ export const REPORT_CSS = String.raw`
 .rlogo svg{display:block}
 .rhmeta{text-align:right;font:400 1.75cqw/1.5 var(--font-sans);color:#5a6b7e}
 .rhmeta .t{font:700 2.1cqw/1.2 var(--font-sans);color:var(--navy);letter-spacing:.02em}
+.rtype{font:700 1.5cqw/1.2 var(--font-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--copper2);margin-bottom:.4cqw}
+.rtype.lg{font-size:1.9cqw;letter-spacing:.16em;margin-bottom:.6cqw}
 
 .rabar{background:var(--navy);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:1.8cqw 5cqw;font:400 2.15cqw/1 var(--font-sans);gap:3cqw}
 .rabar .r{font-weight:700;white-space:nowrap}

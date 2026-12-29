@@ -3,8 +3,18 @@ import { RoofPlan, type PlanMode } from "./roof-plan";
 import { REPORT_CSS } from "@/lib/report/report-styles";
 import type { PhotoSlot, ReportData, Structure } from "@/lib/report/types";
 import {
-  METRICS, fmt, sumMetric, totalAreaSqFt, totalSquares, wasteRows, lengthLegend, structuresNote,
+  METRICS, fmt, sumMetric, totalAreaSqFt, totalSquares, wasteRows, lengthLegend, sortPitchesAsc,
 } from "@/lib/report/compute";
+
+/** Render a column header on two lines so long building names don't overfill the
+ *  narrow structure columns (e.g. "Main Building" → "Main" / "Building"). */
+function HeaderName({ name }: { name: string }) {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return <>{name}</>;
+  const first = parts.slice(0, -1).join(" ");
+  const last = parts[parts.length - 1];
+  return <>{first}<br />{last}</>;
+}
 
 // Must stay in step with EDGE in roof-plan.tsx — one distinct hue per line type.
 const LEGEND_COLORS: Record<string, string> = {
@@ -39,7 +49,10 @@ function Header({ data, meta }: { data: ReportData; meta: string }) {
   return (
     <div className="rhd">
       <div className="rlogo"><Logo variant="lockup" tone="navy" className="w-full! h-auto!" /></div>
-      <div className="rhmeta"><div className="t">{meta}</div>{data.meta.orderRef}</div>
+      <div className="rhmeta">
+        {data.meta.reportType ? <div className="rtype">{data.meta.reportType}</div> : null}
+        <div className="t">{meta}</div>{data.meta.orderRef}
+      </div>
     </div>
   );
 }
@@ -83,6 +96,7 @@ function Cover({ data }: { data: ReportData }) {
       <div className="rhd" style={{ alignItems: "flex-start", paddingTop: "4.2cqw" }}>
         <div className="rlogo lg"><Logo variant="lockup" tone="navy" className="w-full! h-auto!" /></div>
         <div className="rhmeta" style={{ paddingTop: "1cqw" }}>
+          {m.reportType ? <div className="rtype lg">{m.reportType}</div> : null}
           <div className="t">Measurement Report</div>{m.date}<br />{m.claimNo ? `Claim ${m.claimNo}` : ""}
         </div>
       </div>
@@ -138,7 +152,8 @@ function SummaryPage({ data }: { data: ReportData }) {
     pushMetric(m.label, (s) => Number(s[m.key]) || 0);
     if (m.key === "areaSqFt") pushMetric("Total Area (squares)", (s) => s.areaSqFt / 100, 2);
   }
-  const pitchTotal = data.pitches.reduce((a, p) => a + p.areaSqFt, 0);
+  const pitches = sortPitchesAsc(data.pitches);
+  const pitchTotal = pitches.reduce((a, p) => a + p.areaSqFt, 0);
   return (
     <div className="report-page">
       <Header data={data} meta="Summary" />
@@ -147,7 +162,7 @@ function SummaryPage({ data }: { data: ReportData }) {
       <div className="rbody sumpg">
         <table className="rt">
           <thead>
-            <tr><th>Measurement</th><th>Total</th>{structures.map((s) => <th key={s.name}>{s.name}</th>)}</tr>
+            <tr><th>Measurement</th><th>Total</th>{structures.map((s) => <th key={s.name}><HeaderName name={s.name} /></th>)}</tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -158,23 +173,15 @@ function SummaryPage({ data }: { data: ReportData }) {
             ))}
           </tbody>
         </table>
-        <div className="rsplit">
-          <div style={{ flex: "0 0 52%" }}>
-            <div className="rsubt">Pitch by area</div>
-            <table className="rt">
-              <thead><tr><th>Pitch / Slope</th><th>Area (sq ft)</th></tr></thead>
-              <tbody>
-                {data.pitches.map((p) => (<tr key={p.pitch}><td>{p.pitch}</td><td><b>{fmt(p.areaSqFt)}</b></td></tr>))}
-                <tr><td><b>Total</b></td><td><b>{fmt(pitchTotal)}</b></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div style={{ flex: 1 }}>
-            <div className="rsubt">Structures</div>
-            <p className="rlead" style={{ padding: 0 }}>
-              {structuresNote(data)} Columns are generated from the dab/xml — extra garages or outbuildings each add a column here and a total.
-            </p>
-          </div>
+        <div style={{ maxWidth: "58%" }}>
+          <div className="rsubt">Pitch by area</div>
+          <table className="rt">
+            <thead><tr><th>Pitch / Slope</th><th>Area (sq ft)</th></tr></thead>
+            <tbody>
+              {pitches.map((p) => (<tr key={p.pitch}><td>{p.pitch}</td><td><b>{fmt(p.areaSqFt)}</b></td></tr>))}
+              <tr><td><b>Total</b></td><td><b>{fmt(pitchTotal)}</b></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
       <Footer data={data} page={2} />

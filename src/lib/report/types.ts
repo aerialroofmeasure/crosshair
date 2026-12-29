@@ -61,6 +61,9 @@ export interface ReportMeta {
   predominantPitch: string;
   facets: number;
   site: string;
+  /** Report type from the ordered service, e.g. "Residential Roof" / "Commercial Roof".
+   *  Rendered as the cover + running-header eyebrow. */
+  reportType?: string;
 }
 
 /** Real roof geometry parsed from an AppliCad export (plan view = x/y). */

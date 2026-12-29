@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { formatRef, STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 import { sampleReportData } from "@/lib/report/sample";
 import { fetchCurrentReportVersion, fetchReportVersions, signReportPhotos } from "@/lib/report/store";
+import { reportTypeLabel } from "@/lib/report/compute";
 import type { ReportData } from "@/lib/report/types";
 
 export const metadata = { title: "Generate report · Fulfillment" };
@@ -68,6 +69,9 @@ export default async function OrderReportPage({ params }: { params: Promise<{ id
       propertyAddress: scrub(initialData.meta.propertyAddress, sampleMeta.propertyAddress, addr || ""),
       claimNo: scrub(initialData.meta.claimNo, sampleMeta.claimNo, ""),
       orderRef: ref,
+      // Report type tracks the ordered service (the order is the source of truth),
+      // so it stays correct even on older saved versions.
+      reportType: reportTypeLabel(order.service_name),
       contactAddress: "",
       phone: "",
       refId: "",

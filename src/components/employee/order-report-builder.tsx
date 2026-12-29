@@ -3,8 +3,9 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ReportDocument } from "@/components/report/report-document";
+import { StructuresEditor } from "@/components/report/structures-editor";
 import { parseDab } from "@/lib/report/parse-dab";
-import { PHOTO_SLOTS, type ParseResult, type PhotoSlot, type ReportData, type Structure } from "@/lib/report/types";
+import { PHOTO_SLOTS, type ParseResult, type PhotoSlot, type ReportData } from "@/lib/report/types";
 
 export interface BuilderVersion { id: string; version: number; is_current: boolean; created_at: string }
 
@@ -80,65 +81,13 @@ export function OrderReportBuilder({
   }, [data, newPhotoPreview]);
 
   function patchMeta(key: keyof ReportData["meta"], value: string) { setData((d) => ({ ...d, meta: { ...d.meta, [key]: value } })); }
-  function patchStructureName(i: number, name: string) { setData((d) => ({ ...d, structures: d.structures.map((s, j) => (j === i ? { ...s, name } : s)) })); }
-
-  // Fold an extra detected structure (index i >= 1) into Main (index 0): every
-  // measurement adds into Main's totals, the column is dropped, and the geometry's
-  // structureIndex is remapped so the plan stays consistent.
-  function mergeIntoMain(i: number) {
-    setData((d) => {
-      if (i <= 0 || i >= d.structures.length) return d;
-      const victim = d.structures[i];
-      const main = { ...d.structures[0] } as Structure;
-      const mainRec = main as unknown as Record<string, number | string>;
-      const victimRec = victim as unknown as Record<string, number | string>;
-      for (const k of Object.keys(victim)) {
-        if (k === "name") continue;
-        mainRec[k] = (mainRec[k] as number) + (victimRec[k] as number);
-      }
-      const structures = d.structures.map((s, j) => (j === 0 ? main : s)).filter((_, j) => j !== i);
-      let geometry = d.geometry;
-      if (geometry) {
-        const remap = (idx: number) => (idx === i ? 0 : idx > i ? idx - 1 : idx);
-        geometry = {
-          ...geometry,
-          lines: geometry.lines.map((l) => ({ ...l, structureIndex: remap(l.structureIndex) })),
-          faces: geometry.faces.map((f) => ({ ...f, structureIndex: remap(f.structureIndex) })),
-        };
-      }
-      return { ...d, structures, geometry };
-    });
-  }
-
-  // Exclude an extra detected structure (index i >= 1) entirely: its numbers
-  // leave the totals AND its faces/lines are dropped from the plan geometry.
-  // Use this for phantom/artifact clusters (e.g. a floating spine the export
-  // mis-modelled) that shouldn't count toward the roof at all. Remaining
-  // structureIndex values are shifted down to stay in step with the array.
-  function excludeStructure(i: number) {
-    setData((d) => {
-      if (i <= 0 || i >= d.structures.length) return d;
-      const structures = d.structures.filter((_, j) => j !== i);
-      let geometry = d.geometry;
-      let meta = d.meta;
-      let pitches = d.pitches;
-      if (geometry) {
-        const shift = (idx: number) => (idx > i ? idx - 1 : idx);
-        const faces = geometry.faces.filter((f) => f.structureIndex !== i).map((f) => ({ ...f, structureIndex: shift(f.structureIndex) }));
-        const lines = geometry.lines.filter((l) => l.structureIndex !== i).map((l) => ({ ...l, structureIndex: shift(l.structureIndex) }));
-        geometry = { ...geometry, faces, lines };
-        // The removed faces no longer count: recompute facet count + pitch-by-area.
-        const pm = new Map<string, number>();
-        for (const f of faces) pm.set(f.pitch, (pm.get(f.pitch) ?? 0) + f.area);
-        pitches = [...pm.entries()].map(([pitch, areaSqFt]) => ({ pitch, areaSqFt })).sort((a, b) => b.areaSqFt - a.areaSqFt);
-        meta = { ...d.meta, facets: faces.length, predominantPitch: pitches[0]?.pitch ?? d.meta.predominantPitch };
-      }
-      return { ...d, structures, geometry, meta, pitches };
-    });
-  }
-
   async function onDab(file: File | undefined) {
     if (!file) return;
+    if (/\.dab$/i.test(file.name)) {
+      setWarnings(["AppliCad's .dab is a binary database we can't read directly. In Roof Wizard, open this job and choose File → Export → XML, then upload that .xml here."]);
+      setMsg({ tone: "err", text: "Upload the .xml export, not the .dab file." });
+      return;
+    }
     setNewSource(file);
     const result = parseDab(await readText(file));
     setSource(result.source);
@@ -153,6 +102,7 @@ export function OrderReportBuilder({
         phone: prev.meta.phone || result.data.meta.phone,
         contactAddress: prev.meta.contactAddress || result.data.meta.contactAddress,
         orderRef: prev.meta.orderRef,
+        reportType: prev.meta.reportType, // from the order's service — the export never carries it
         claimNo: prev.meta.claimNo || result.data.meta.claimNo,
         propertyAddress: prev.meta.propertyAddress || result.data.meta.propertyAddress,
       },
@@ -259,7 +209,7 @@ export function OrderReportBuilder({
           </div>
           <div className="mt-4">
             <span className={label}>AppliCad .xml export</span>
-            <input type="file" accept=".xml,.dab,.txt,text/xml,application/xml" disabled={!canEdit}
+            <input type="file" accept=".xml,.txt,text/xml,application/xml" disabled={!canEdit}
               onChange={(e) => onDab(e.target.files?.[0])}
               className="block w-full text-sm text-charcoal file:mr-3 file:rounded-lg file:border-0 file:bg-navy-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-navy-700 disabled:opacity-50" />
             {newSource ? <p className="mt-1 text-xs text-stone">{newSource.name}</p> : hasSourceOnFile ? <p className="mt-1 text-xs text-stone">An export is already on file.</p> : null}
@@ -302,44 +252,7 @@ export function OrderReportBuilder({
           </div>
         </div>
 
-        {data.structures.length > 1 && (
-          <div className="rounded-2xl border border-border-soft bg-white p-5">
-            <h2 className="font-serif text-lg text-navy-900">Detected structures</h2>
-            <p className="mt-1 text-xs text-stone">Clustered from the export by shared edges — these become the Summary columns. Rename them, <b className="font-semibold text-navy-700">Merge</b> an extra building into Main (folds its measurements in), or <b className="font-semibold text-red-600">Exclude</b> a phantom/artifact cluster (drops it from the totals and the plan).</p>
-            <div className="mt-3 grid gap-2">
-              {data.structures.map((s, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <input className={`${input} flex-1`} value={s.name} onChange={(e) => patchStructureName(i, e.target.value)} />
-                  <span className="whitespace-nowrap text-xs text-stone">{Math.round(s.areaSqFt).toLocaleString()} sq ft</span>
-                  {i === 0 ? (
-                    <span className="whitespace-nowrap rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-700">Main</span>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => mergeIntoMain(i)}
-                        disabled={!canEdit}
-                        title="Fold this building's measurements into Main and remove the column"
-                        className="whitespace-nowrap text-xs font-semibold text-navy-700 transition hover:text-navy-900 disabled:opacity-40"
-                      >
-                        Merge
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => excludeStructure(i)}
-                        disabled={!canEdit}
-                        title="Drop this cluster from the totals and remove it from the plan diagram"
-                        className="whitespace-nowrap text-xs font-semibold text-red-600 transition hover:text-red-700 disabled:opacity-40"
-                      >
-                        Exclude
-                      </button>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <StructuresEditor data={data} setData={setData} canEdit={canEdit} />
 
         {/* actions */}
         <div className="flex flex-col gap-2">
