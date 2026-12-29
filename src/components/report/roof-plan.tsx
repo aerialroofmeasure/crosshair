@@ -61,24 +61,36 @@ function Compass({ x, y }: { x: number; y: number }) {
 const halo = { paintOrder: "stroke" as const, stroke: "#fff", strokeWidth: 3, strokeLinejoin: "round" as const };
 
 /**
- * Greedy label de-collision: lays out labels in priority order (callers sort
- * the most important first) and drops any whose box would overlap one already
- * placed. Keeps the diagram readable for ANY geometry — dense exports no longer
- * stack numbers on top of each other. Full values always live in the Summary.
+ * Label layout that keeps EVERY value visible without overlap. Each label wants
+ * to sit on its anchor (edge midpoint / facet centroid); callers pass them in
+ * priority order (biggest first). If the anchor is taken, the label is nudged to
+ * the nearest free slot (searched vertical-first, then spiralling out) instead
+ * of being dropped. A label moved far from its anchor gets a thin leader line so
+ * it's clear which edge/facet it belongs to. `pad` adds room above/below the
+ * plan so nudged labels never clip.
  */
-type Lbl<T> = { item: T; x: number; y: number; text: string };
-function nonOverlapping<T>(items: Lbl<T>[], fontSize: number): Lbl<T>[] {
-  const charW = fontSize * 0.58, halfH = fontSize * 0.62 + 1.5;
-  const placed: { x: number; y: number; hw: number; hh: number }[] = [];
-  const out: Lbl<T>[] = [];
-  for (const c of items) {
-    const hw = (c.text.length * charW) / 2 + 2;
-    const hit = placed.some((p) => Math.abs(p.x - c.x) < p.hw + hw && Math.abs(p.y - c.y) < p.hh + halfH);
-    if (hit) continue;
-    placed.push({ x: c.x, y: c.y, hw, hh: halfH });
-    out.push(c);
+type Anchor<T> = { item: T; cx: number; cy: number; text: string };
+type Placed<T> = Anchor<T> & { x: number; y: number; leader: boolean };
+function layoutLabels<T>(items: Anchor<T>[], fontSize: number): Placed<T>[] {
+  const charW = fontSize * 0.56, hh = fontSize * 0.62 + 1.6;
+  const LANE = fontSize * 1.08, HW = fontSize * 1.3;
+  // Candidate offsets, nearest-first, so a bumped label lands as close as it can.
+  const offs: [number, number][] = [];
+  for (let hx = -16; hx <= 16; hx++) for (let vy = -3; vy <= 3; vy++) offs.push([hx * HW, vy * LANE]);
+  offs.sort((a, b) => a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1]));
+  const boxes: { x: number; y: number; hw: number; hh: number }[] = [];
+  const hit = (x: number, y: number, hw: number) => boxes.some((p) => Math.abs(p.x - x) < p.hw + hw && Math.abs(p.y - y) < p.hh + hh);
+  const placed: Placed<T>[] = [];
+  for (const a of items) {
+    const hw = (a.text.length * charW) / 2 + 2;
+    let x = a.cx, y = a.cy;
+    for (const [dx, dy] of offs) {
+      if (!hit(a.cx + dx, a.cy + dy, hw)) { x = a.cx + dx; y = a.cy + dy; break; }
+    }
+    boxes.push({ x, y, hw, hh });
+    placed.push({ ...a, x, y, leader: Math.hypot(x - a.cx, y - a.cy) > LANE * 1.4 });
   }
-  return out;
+  return placed;
 }
 
 function RealPlan({ geometry, mode }: { geometry: RoofGeometry; mode: PlanMode }) {
@@ -88,14 +100,36 @@ function RealPlan({ geometry, mode }: { geometry: RoofGeometry; mode: PlanMode }
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   const spanX = maxX - minX || 1, spanY = maxY - minY || 1;
-  const PAD = 30, VW = 620;
+  const PAD = 30, VW = 620, MY = 58; // MY = vertical room for nudged labels above/below the plan
   const scale = (VW - 2 * PAD) / spanX;
-  const VH = Math.round(spanY * scale + 2 * PAD);
+  const VH = Math.round(spanY * scale + 2 * PAD + 2 * MY);
   const X = (x: number) => PAD + (x - minX) * scale;
-  const Y = (y: number) => PAD + (maxY - y) * scale;
+  const Y = (y: number) => PAD + MY + (maxY - y) * scale;
 
   const colored = mode === "length";
   const P = geometry.points;
+
+  const lengthLabels = mode === "length"
+    ? layoutLabels(
+        geometry.lines
+          .filter((l) => l.length >= 8 && !isFlash(l.type) && P[l.a] && P[l.b])
+          .sort((a, b) => b.length - a.length)
+          .map((l) => ({ item: l, cx: (X(P[l.a].x) + X(P[l.b].x)) / 2, cy: (Y(P[l.a].y) + Y(P[l.b].y)) / 2, text: `${Math.round(l.length)}′` })),
+        12,
+      )
+    : [];
+  const facetLabels = mode !== "length"
+    ? layoutLabels(
+        geometry.faces
+          .filter((f) => f.area >= 40 && f.pointIds.some((id) => P[id]))
+          .sort((a, b) => b.area - a.area)
+          .map((f) => {
+            const fp = f.pointIds.map((id) => P[id]).filter(Boolean);
+            return { item: f, cx: fp.reduce((s, p) => s + X(p.x), 0) / fp.length, cy: fp.reduce((s, p) => s + Y(p.y), 0) / fp.length, text: mode === "area" ? String(Math.round(f.area)) : f.pitch };
+          }),
+        13,
+      )
+    : [];
 
   return (
     <svg className="rplan" viewBox={`0 0 ${VW} ${VH}`} xmlns="http://www.w3.org/2000/svg">
@@ -115,36 +149,26 @@ function RealPlan({ geometry, mode }: { geometry: RoofGeometry; mode: PlanMode }
         })}
       </g>
 
-      {/* length labels on meaningful edges — longest first, never overlapping */}
+      {/* leader lines connect nudged labels back to their edge/facet */}
+      <g stroke="#aeb6c0" strokeWidth="0.7">
+        {[...lengthLabels, ...facetLabels].filter((l) => l.leader).map((l) => (
+          <line key={`ld-${l.item.id}`} x1={l.cx} y1={l.cy} x2={l.x} y2={l.y} />
+        ))}
+      </g>
+
+      {/* length labels on meaningful edges — every value shown, none overlapping */}
       {mode === "length" && (
-        <g fontSize="12.5" fontFamily="sans-serif" textAnchor="middle">
-          {nonOverlapping(
-            geometry.lines
-              .filter((l) => l.length >= 8 && !isFlash(l.type) && P[l.a] && P[l.b])
-              .sort((a, b) => b.length - a.length)
-              .map((l) => ({ item: l, x: (X(P[l.a].x) + X(P[l.b].x)) / 2, y: (Y(P[l.a].y) + Y(P[l.b].y)) / 2 - 2, text: `${Math.round(l.length)}′` })),
-            12.5,
-          ).map(({ item: l, x, y, text }) => (
+        <g fontSize="12" fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
+          {lengthLabels.map(({ item: l, x, y, text }) => (
             <text key={l.id} x={x} y={y} fill={edgeColor(l.type, true)} style={halo}>{text}</text>
           ))}
         </g>
       )}
 
-      {/* facet labels (area / pitch) at centroids — largest first, never overlapping */}
+      {/* facet labels (area / pitch) at centroids — every value shown, none overlapping */}
       {mode !== "length" && (
-        <g fontSize="13.5" fontFamily="sans-serif" textAnchor="middle" fill="#1b1b1b" fontWeight="600">
-          {nonOverlapping(
-            geometry.faces
-              .filter((f) => f.area >= 40 && f.pointIds.some((id) => P[id]))
-              .sort((a, b) => b.area - a.area)
-              .map((f) => {
-                const fp = f.pointIds.map((id) => P[id]).filter(Boolean);
-                const cx = fp.reduce((s, p) => s + X(p.x), 0) / fp.length;
-                const cy = fp.reduce((s, p) => s + Y(p.y), 0) / fp.length;
-                return { item: f, x: cx, y: cy + 4, text: mode === "area" ? String(Math.round(f.area)) : f.pitch };
-              }),
-            13.5,
-          ).map(({ item: f, x, y, text }) => (
+        <g fontSize="13" fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central" fill="#1b1b1b" fontWeight="600">
+          {facetLabels.map(({ item: f, x, y, text }) => (
             <text key={f.id} x={x} y={y} style={halo}>{text}</text>
           ))}
         </g>

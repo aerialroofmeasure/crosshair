@@ -72,6 +72,33 @@ export function OrderReportBuilder({
     });
   }
 
+  // Exclude an extra detected structure (index i >= 1) entirely: its numbers
+  // leave the totals AND its faces/lines are dropped from the plan geometry.
+  // Use this for phantom/artifact clusters (e.g. a floating spine the export
+  // mis-modelled) that shouldn't count toward the roof at all. Remaining
+  // structureIndex values are shifted down to stay in step with the array.
+  function excludeStructure(i: number) {
+    setData((d) => {
+      if (i <= 0 || i >= d.structures.length) return d;
+      const structures = d.structures.filter((_, j) => j !== i);
+      let geometry = d.geometry;
+      let meta = d.meta;
+      let pitches = d.pitches;
+      if (geometry) {
+        const shift = (idx: number) => (idx > i ? idx - 1 : idx);
+        const faces = geometry.faces.filter((f) => f.structureIndex !== i).map((f) => ({ ...f, structureIndex: shift(f.structureIndex) }));
+        const lines = geometry.lines.filter((l) => l.structureIndex !== i).map((l) => ({ ...l, structureIndex: shift(l.structureIndex) }));
+        geometry = { ...geometry, faces, lines };
+        // The removed faces no longer count: recompute facet count + pitch-by-area.
+        const pm = new Map<string, number>();
+        for (const f of faces) pm.set(f.pitch, (pm.get(f.pitch) ?? 0) + f.area);
+        pitches = [...pm.entries()].map(([pitch, areaSqFt]) => ({ pitch, areaSqFt })).sort((a, b) => b.areaSqFt - a.areaSqFt);
+        meta = { ...d.meta, facets: faces.length, predominantPitch: pitches[0]?.pitch ?? d.meta.predominantPitch };
+      }
+      return { ...d, structures, geometry, meta, pitches };
+    });
+  }
+
   async function onDab(file: File | undefined) {
     if (!file) return;
     setNewSource(file);
@@ -227,7 +254,7 @@ export function OrderReportBuilder({
         {data.structures.length > 1 && (
           <div className="rounded-2xl border border-border-soft bg-white p-5">
             <h2 className="font-serif text-lg text-navy-900">Detected structures</h2>
-            <p className="mt-1 text-xs text-stone">Clustered from the export by shared edges — these become the Summary columns. Rename them, or merge an extra building into Main; its measurements fold into Main&apos;s totals.</p>
+            <p className="mt-1 text-xs text-stone">Clustered from the export by shared edges — these become the Summary columns. Rename them, <b className="font-semibold text-navy-700">Merge</b> an extra building into Main (folds its measurements in), or <b className="font-semibold text-red-600">Exclude</b> a phantom/artifact cluster (drops it from the totals and the plan).</p>
             <div className="mt-3 grid gap-2">
               {data.structures.map((s, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -236,15 +263,26 @@ export function OrderReportBuilder({
                   {i === 0 ? (
                     <span className="whitespace-nowrap rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-700">Main</span>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => mergeIntoMain(i)}
-                      disabled={!canEdit}
-                      title="Fold this building's measurements into Main and remove the column"
-                      className="whitespace-nowrap text-xs font-semibold text-red-600 transition hover:text-red-700 disabled:opacity-40"
-                    >
-                      Merge into Main
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => mergeIntoMain(i)}
+                        disabled={!canEdit}
+                        title="Fold this building's measurements into Main and remove the column"
+                        className="whitespace-nowrap text-xs font-semibold text-navy-700 transition hover:text-navy-900 disabled:opacity-40"
+                      >
+                        Merge
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => excludeStructure(i)}
+                        disabled={!canEdit}
+                        title="Drop this cluster from the totals and remove it from the plan diagram"
+                        className="whitespace-nowrap text-xs font-semibold text-red-600 transition hover:text-red-700 disabled:opacity-40"
+                      >
+                        Exclude
+                      </button>
+                    </>
                   )}
                 </div>
               ))}
