@@ -145,8 +145,8 @@ function AdminOrderCard({
   const hasAssign = o.status === "paid" || o.status === "in_progress";
   // In-progress gets a "Generate report" link; delivered gets "View report".
   const hasReportLink = o.status === "in_progress" || o.status === "delivered";
-  // With any second control, stack the controls at the top-right (aligned with the
-  // card's content rows). Only a lone status pill is centered + stretched.
+  // With any second control, stack the controls at the top of the column,
+  // left-aligned with each other. Only a lone status pill is centered + stretched.
   const stacked = hasAssign || hasReportLink;
   return (
     <div className="relative neu-card p-5 lg:p-6 pl-6 lg:pl-7 overflow-hidden transition-transform hover:-translate-y-0.5">
@@ -214,11 +214,11 @@ function AdminOrderCard({
 
         {/* Controls — the status pill doubles as the update dropdown. When it's
             the only control, it sits centered in the column; once an Assign
-            control or a report link joins it, they stack at the top-right,
-            aligned with the card's content rows. */}
+            control or a report link joins it, they stack at the top of the
+            column, left-aligned with each other. */}
         <div
           className={cn(
-            "flex flex-col gap-2 lg:items-end",
+            "flex flex-col gap-2 lg:items-start",
             stacked ? "lg:self-start" : "lg:justify-center lg:self-stretch"
           )}
         >
