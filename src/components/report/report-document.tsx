@@ -222,10 +222,6 @@ function DiagramPage({ data, mode, page }: { data: ReportData; mode: PlanMode; p
   } else {
     head = <p className="rlead">Pitch per facet (rise : run). Predominant pitch {data.meta.predominantPitch}.</p>;
   }
-  const real = !!data.geometry?.lines.length;
-  const note = real
-    ? "Plan view generated from the AppliCad export, projected top-down. Lengths and areas are rounded; labels on very small segments and facets are omitted for clarity."
-    : "Schematic preview — final per-facet geometry is drawn from the dab/xml export. Values are rounded to the nearest foot; labels under 5 ft omitted.";
   return (
     <div className="report-page">
       <Header data={data} meta={titles[mode]} />
@@ -234,7 +230,6 @@ function DiagramPage({ data, mode, page }: { data: ReportData; mode: PlanMode; p
       <div className="rbody">
         {head}
         <div className="rdiagbox"><RoofPlan mode={mode} geometry={data.geometry} /></div>
-        <p className="rnote">{note}</p>
       </div>
       <Footer data={data} page={page} />
     </div>

@@ -43,8 +43,10 @@ export const REPORT_CSS = String.raw`
 .rfoot .pn{position:absolute;right:0;top:2.6cqw;font:600 1.9cqw/1 var(--font-sans);color:var(--navy)}
 
 /* ---- photos ---- */
-.rimg{width:100%;height:100%;object-fit:cover}
-.ribox{overflow:hidden;background:#eef1f5;border:1px solid #d3d9e0;position:relative}
+/* contain (not cover) so uploaded photos are never cropped — the whole image
+   shows, matted on a soft neutral when its ratio differs from the slot. */
+.rimg{width:100%;height:100%;object-fit:contain}
+.ribox{overflow:hidden;background:#f1f4f7;border:1px solid #d3d9e0;position:relative}
 .ribox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.6cqw;color:#9aa7b4;font:600 1.9cqw/1.2 var(--font-sans);text-align:center;padding:2cqw}
 .robl{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw 3cqw;padding:1cqw 0}
 .rcell .rcap2{text-align:center;font:600 2cqw/1 var(--font-sans);color:#44586c;margin-bottom:1cqw}

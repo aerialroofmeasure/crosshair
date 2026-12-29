@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ReportDocument } from "@/components/report/report-document";
 import { parseDab } from "@/lib/report/parse-dab";
-import { PHOTO_SLOTS, type ParseResult, type PhotoSlot, type ReportData } from "@/lib/report/types";
+import { PHOTO_SLOTS, type ParseResult, type PhotoSlot, type ReportData, type Structure } from "@/lib/report/types";
 
 export interface BuilderVersion { id: string; version: number; is_current: boolean; created_at: string }
 
@@ -43,6 +43,34 @@ export function OrderReportBuilder({
 
   function patchMeta(key: keyof ReportData["meta"], value: string) { setData((d) => ({ ...d, meta: { ...d.meta, [key]: value } })); }
   function patchStructureName(i: number, name: string) { setData((d) => ({ ...d, structures: d.structures.map((s, j) => (j === i ? { ...s, name } : s)) })); }
+
+  // Fold an extra detected structure (index i >= 1) into Main (index 0): every
+  // measurement adds into Main's totals, the column is dropped, and the geometry's
+  // structureIndex is remapped so the plan stays consistent.
+  function mergeIntoMain(i: number) {
+    setData((d) => {
+      if (i <= 0 || i >= d.structures.length) return d;
+      const victim = d.structures[i];
+      const main = { ...d.structures[0] } as Structure;
+      const mainRec = main as unknown as Record<string, number | string>;
+      const victimRec = victim as unknown as Record<string, number | string>;
+      for (const k of Object.keys(victim)) {
+        if (k === "name") continue;
+        mainRec[k] = (mainRec[k] as number) + (victimRec[k] as number);
+      }
+      const structures = d.structures.map((s, j) => (j === 0 ? main : s)).filter((_, j) => j !== i);
+      let geometry = d.geometry;
+      if (geometry) {
+        const remap = (idx: number) => (idx === i ? 0 : idx > i ? idx - 1 : idx);
+        geometry = {
+          ...geometry,
+          lines: geometry.lines.map((l) => ({ ...l, structureIndex: remap(l.structureIndex) })),
+          faces: geometry.faces.map((f) => ({ ...f, structureIndex: remap(f.structureIndex) })),
+        };
+      }
+      return { ...d, structures, geometry };
+    });
+  }
 
   async function onDab(file: File | undefined) {
     if (!file) return;
@@ -172,7 +200,7 @@ export function OrderReportBuilder({
                 <div className="aspect-[4/3] overflow-hidden rounded-lg bg-navy-50">
                   {previewData.photos[slot]
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={previewData.photos[slot]} alt={lbl} className="h-full w-full object-cover" />
+                    ? <img src={previewData.photos[slot]} alt={lbl} className="h-full w-full object-contain" />
                     : <span className="flex h-full items-center justify-center text-[11px] text-stone">Upload</span>}
                 </div>
                 <div className="mt-1 text-[11px] font-semibold text-charcoal">{lbl}</div>
@@ -199,12 +227,25 @@ export function OrderReportBuilder({
         {data.structures.length > 1 && (
           <div className="rounded-2xl border border-border-soft bg-white p-5">
             <h2 className="font-serif text-lg text-navy-900">Detected structures</h2>
-            <p className="mt-1 text-xs text-stone">Clustered from the export by shared edges. Rename as needed — these become the Summary columns.</p>
+            <p className="mt-1 text-xs text-stone">Clustered from the export by shared edges — these become the Summary columns. Rename them, or merge an extra building into Main; its measurements fold into Main&apos;s totals.</p>
             <div className="mt-3 grid gap-2">
               {data.structures.map((s, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <input className={`${input} flex-1`} value={s.name} onChange={(e) => patchStructureName(i, e.target.value)} />
                   <span className="whitespace-nowrap text-xs text-stone">{Math.round(s.areaSqFt).toLocaleString()} sq ft</span>
+                  {i === 0 ? (
+                    <span className="whitespace-nowrap rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-700">Main</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => mergeIntoMain(i)}
+                      disabled={!canEdit}
+                      title="Fold this building's measurements into Main and remove the column"
+                      className="whitespace-nowrap text-xs font-semibold text-red-600 transition hover:text-red-700 disabled:opacity-40"
+                    >
+                      Merge into Main
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

@@ -42,12 +42,37 @@ export default async function OrderReportPage({ params }: { params: Promise<{ id
         ...base.meta,
         client: order.customer_name || "",
         company: order.customer_company || "",
-        propertyAddress: addr || base.meta.propertyAddress,
+        propertyAddress: addr || "",
         orderRef: ref,
         claimNo: "",
       },
     };
   }
+
+  // The order is the source of truth for who/where. contactAddress, phone and
+  // refId have no order column and no builder input, so the sample's placeholder
+  // values must never reach a real customer's report — clear them outright. For
+  // fields the operator can edit (client/company/property/claim), only replace a
+  // value that still exactly equals the sample, so genuine edits are preserved
+  // while sample leaks from older saved versions are scrubbed. orderRef always
+  // tracks the order so the report header matches the order card.
+  const sampleMeta = sampleReportData().meta;
+  const scrub = (val: string | undefined, sampleVal: string | undefined, replacement: string) =>
+    val === sampleVal ? replacement : val ?? "";
+  initialData = {
+    ...initialData,
+    meta: {
+      ...initialData.meta,
+      client: scrub(initialData.meta.client, sampleMeta.client, order.customer_name || ""),
+      company: scrub(initialData.meta.company, sampleMeta.company, order.customer_company || ""),
+      propertyAddress: scrub(initialData.meta.propertyAddress, sampleMeta.propertyAddress, addr || ""),
+      claimNo: scrub(initialData.meta.claimNo, sampleMeta.claimNo, ""),
+      orderRef: ref,
+      contactAddress: "",
+      phone: "",
+      refId: "",
+    },
+  };
 
   const canEdit = order.status === "in_progress";
 

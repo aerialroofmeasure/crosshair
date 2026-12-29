@@ -60,6 +60,27 @@ function Compass({ x, y }: { x: number; y: number }) {
 
 const halo = { paintOrder: "stroke" as const, stroke: "#fff", strokeWidth: 3, strokeLinejoin: "round" as const };
 
+/**
+ * Greedy label de-collision: lays out labels in priority order (callers sort
+ * the most important first) and drops any whose box would overlap one already
+ * placed. Keeps the diagram readable for ANY geometry — dense exports no longer
+ * stack numbers on top of each other. Full values always live in the Summary.
+ */
+type Lbl<T> = { item: T; x: number; y: number; text: string };
+function nonOverlapping<T>(items: Lbl<T>[], fontSize: number): Lbl<T>[] {
+  const charW = fontSize * 0.58, halfH = fontSize * 0.62 + 1.5;
+  const placed: { x: number; y: number; hw: number; hh: number }[] = [];
+  const out: Lbl<T>[] = [];
+  for (const c of items) {
+    const hw = (c.text.length * charW) / 2 + 2;
+    const hit = placed.some((p) => Math.abs(p.x - c.x) < p.hw + hw && Math.abs(p.y - c.y) < p.hh + halfH);
+    if (hit) continue;
+    placed.push({ x: c.x, y: c.y, hw, hh: halfH });
+    out.push(c);
+  }
+  return out;
+}
+
 function RealPlan({ geometry, mode }: { geometry: RoofGeometry; mode: PlanMode }) {
   const pts = Object.values(geometry.points);
   if (pts.length < 2) return <SchematicPlan mode={mode} />;
@@ -94,30 +115,38 @@ function RealPlan({ geometry, mode }: { geometry: RoofGeometry; mode: PlanMode }
         })}
       </g>
 
-      {/* length labels on meaningful edges */}
+      {/* length labels on meaningful edges — longest first, never overlapping */}
       {mode === "length" && (
         <g fontSize="12.5" fontFamily="sans-serif" textAnchor="middle">
-          {geometry.lines.filter((l) => l.length >= 8 && !isFlash(l.type)).map((l) => {
-            const a = P[l.a], b = P[l.b];
-            if (!a || !b) return null;
-            return (
-              <text key={l.id} x={(X(a.x) + X(b.x)) / 2} y={(Y(a.y) + Y(b.y)) / 2 - 2}
-                fill={edgeColor(l.type, true)} style={halo}>{Math.round(l.length)}′</text>
-            );
-          })}
+          {nonOverlapping(
+            geometry.lines
+              .filter((l) => l.length >= 8 && !isFlash(l.type) && P[l.a] && P[l.b])
+              .sort((a, b) => b.length - a.length)
+              .map((l) => ({ item: l, x: (X(P[l.a].x) + X(P[l.b].x)) / 2, y: (Y(P[l.a].y) + Y(P[l.b].y)) / 2 - 2, text: `${Math.round(l.length)}′` })),
+            12.5,
+          ).map(({ item: l, x, y, text }) => (
+            <text key={l.id} x={x} y={y} fill={edgeColor(l.type, true)} style={halo}>{text}</text>
+          ))}
         </g>
       )}
 
-      {/* facet labels (area / pitch) at centroids */}
+      {/* facet labels (area / pitch) at centroids — largest first, never overlapping */}
       {mode !== "length" && (
         <g fontSize="13.5" fontFamily="sans-serif" textAnchor="middle" fill="#1b1b1b" fontWeight="600">
-          {geometry.faces.filter((f) => f.area >= 40).map((f) => {
-            const fp = f.pointIds.map((id) => P[id]).filter(Boolean);
-            if (!fp.length) return null;
-            const cx = fp.reduce((s, p) => s + X(p.x), 0) / fp.length;
-            const cy = fp.reduce((s, p) => s + Y(p.y), 0) / fp.length;
-            return <text key={f.id} x={cx} y={cy + 4} style={halo}>{mode === "area" ? Math.round(f.area) : f.pitch}</text>;
-          })}
+          {nonOverlapping(
+            geometry.faces
+              .filter((f) => f.area >= 40 && f.pointIds.some((id) => P[id]))
+              .sort((a, b) => b.area - a.area)
+              .map((f) => {
+                const fp = f.pointIds.map((id) => P[id]).filter(Boolean);
+                const cx = fp.reduce((s, p) => s + X(p.x), 0) / fp.length;
+                const cy = fp.reduce((s, p) => s + Y(p.y), 0) / fp.length;
+                return { item: f, x: cx, y: cy + 4, text: mode === "area" ? String(Math.round(f.area)) : f.pitch };
+              }),
+            13.5,
+          ).map(({ item: f, x, y, text }) => (
+            <text key={f.id} x={x} y={y} style={halo}>{text}</text>
+          ))}
         </g>
       )}
 
