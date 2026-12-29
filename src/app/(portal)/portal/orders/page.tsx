@@ -1,4 +1,4 @@
-import { ArrowRight, FolderOpen, FilePlus, Clock, MapPin, Link2, ExternalLink } from "lucide-react";
+import { ArrowRight, FolderOpen, FilePlus, Clock, MapPin, Link2, ExternalLink, FileText } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/portal/page-header";
 import { EmptyCard } from "@/components/portal/empty-card";
@@ -32,6 +32,7 @@ interface OrderRow {
 export default async function OrdersPage() {
   let orders: OrderRow[] = [];
   const filesByOrder = new Map<string, DownloadableFile[]>();
+  const reportOrders = new Set<string>();
 
   try {
     const supabase = await createSupabaseServerClient();
@@ -58,6 +59,16 @@ export default async function OrdersPage() {
           arr.push(f);
           filesByOrder.set(f.order_id, arr);
         }
+
+        // Generated reports (report_versions): RLS returns the current version
+        // only for own, delivered, within-30-days orders — so this set also
+        // honours the retention window.
+        const { data: rv } = await supabase
+          .from("report_versions")
+          .select("order_id")
+          .eq("is_current", true)
+          .in("order_id", deliveredIds);
+        for (const r of (rv ?? []) as { order_id: string }[]) reportOrders.add(r.order_id);
       }
     }
   } catch {
@@ -100,7 +111,7 @@ export default async function OrdersPage() {
       ) : (
         <div className="mt-10 grid gap-4">
           {[...pending, ...completed, ...cancelled].map((o) => (
-            <CustomerOrderCard key={o.id} order={o} files={filesByOrder.get(o.id) ?? []} />
+            <CustomerOrderCard key={o.id} order={o} files={filesByOrder.get(o.id) ?? []} hasReport={reportOrders.has(o.id)} />
           ))}
         </div>
       )}
@@ -129,7 +140,7 @@ function stripeFor(status: OrderStatus): string {
 }
 
 /** Compact customer order card — mirrors the prototype's `custOrderCard`. */
-function CustomerOrderCard({ order: o, files }: { order: OrderRow; files: DownloadableFile[] }) {
+function CustomerOrderCard({ order: o, files, hasReport }: { order: OrderRow; files: DownloadableFile[]; hasReport: boolean }) {
   const dateLine =
     o.status === "delivered" && o.completed_at
       ? `Delivered ${new Date(o.completed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
@@ -176,7 +187,23 @@ function CustomerOrderCard({ order: o, files }: { order: OrderRow; files: Downlo
           {dateLine}
         </span>
         {o.status === "delivered" ? (
-          <ReportDownloads files={files} compact accent="copper" />
+          <div className="flex flex-wrap items-center gap-2">
+            {hasReport && (
+              <a
+                href={`/reports/${o.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="group inline-flex items-center gap-1.5 rounded-[10px] border-[1.5px] border-[color:var(--color-copper-500)]/45 px-3.5 py-2 text-[13px] font-semibold text-[color:var(--color-copper-700)] transition-all hover:border-[color:var(--color-copper-500)] hover:bg-[color:var(--color-copper-500)]/8"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                View report
+              </a>
+            )}
+            {files.length > 0 && <ReportDownloads files={files} compact accent="copper" />}
+            {!hasReport && files.length === 0 && (
+              <span className="text-xs italic text-[color:var(--color-stone)]">Files are being finalized.</span>
+            )}
+          </div>
         ) : o.status === "cancelled" ? null : (
           <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold bg-[color:var(--color-copper-500)]/14 text-[color:var(--color-copper-700)] border border-[color:var(--color-copper-500)]/30">
             <Clock className="h-3 w-3" />

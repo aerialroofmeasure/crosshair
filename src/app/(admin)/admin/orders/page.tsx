@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPin, Link2, Mail, ExternalLink, UserCheck } from "lucide-react";
+import { MapPin, Link2, Mail, ExternalLink, UserCheck, FileText } from "lucide-react";
 import { PageHeader } from "@/components/portal/page-header";
 import { EmptyCard } from "@/components/portal/empty-card";
 import { StatusSelect } from "@/components/admin/status-select";
@@ -219,6 +219,16 @@ function AdminOrderCard({
           <StatusSelect orderId={o.id} current={o.status} size={hasAssign ? "sm" : "lg"} />
           {hasAssign && (
             <AssignSelect orderId={o.id} current={o.assigned_to} employees={employees} />
+          )}
+          {o.status === "in_progress" && (
+            <Link href={`/employee/orders/${o.id}/report`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--color-copper-700)] hover:text-[color:var(--color-copper-800)]">
+              <FileText className="h-3.5 w-3.5" /> Generate report
+            </Link>
+          )}
+          {o.status === "delivered" && (
+            <a href={`/reports/${o.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--color-copper-700)] hover:text-[color:var(--color-copper-800)]">
+              <FileText className="h-3.5 w-3.5" /> View report
+            </a>
           )}
         </div>
       </div>

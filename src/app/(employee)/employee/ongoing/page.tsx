@@ -1,4 +1,5 @@
-import { Loader } from "lucide-react";
+import Link from "next/link";
+import { Loader, FileText } from "lucide-react";
 import { PageHeader } from "@/components/portal/page-header";
 import { EmptyCard } from "@/components/portal/empty-card";
 import { OrderCard } from "@/components/employee/order-card";
@@ -48,7 +49,18 @@ export default async function EmployeeOngoingPage() {
                   <>Claimed {new Date(o.assigned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</>
                 ) : undefined
               }
-              action={<CompleteOrder orderId={o.id} format={o.format} />}
+              action={
+                <>
+                  <Link
+                    href={`/employee/orders/${o.id}/report`}
+                    className="btn-emp hover:btn-emp-hover inline-flex items-center gap-2 rounded-xl px-5 h-11 text-sm font-semibold text-white transition-all hover:-translate-y-0.5"
+                  >
+                    <FileText className="h-4 w-4" />
+                    Generate report
+                  </Link>
+                  <CompleteOrder orderId={o.id} format={o.format} />
+                </>
+              }
             />
           ))}
         </div>

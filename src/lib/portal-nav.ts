@@ -43,6 +43,7 @@ export const PORTAL_CONFIG: Record<PortalRole, PortalConfig> = {
       { href: "/admin/orders", label: "Orders" },
       { href: "/admin/employees", label: "Employees" },
       { href: "/admin/customers", label: "Customers" },
+      { href: "/admin/report-tester", label: "Report tester" },
       { href: "/portal/dashboard", label: "Portal", external: true },
     ],
   },
